@@ -1,8 +1,13 @@
+import Image from "next/image"
 import { HiOutlineAcademicCap, HiOutlineBookOpen } from "react-icons/hi2"
 import { SectionHeading } from "@/components/shared/portfolio-ui"
-import { education } from "@/data/portfolio"
+import type { PublicEducation } from "@/data/education-api"
 
-export function EducationSection() {
+export function EducationSection({
+  records,
+}: {
+  records: PublicEducation[] | null
+}) {
   return (
     <section
       id="education"
@@ -16,34 +21,73 @@ export function EducationSection() {
           title="Academic"
           accent="Background"
           icon={HiOutlineAcademicCap}
-          description="Engineering studies at Yangzhou University."
+          description={
+            records?.length
+              ? "Engineering studies at Yangzhou University."
+              : undefined
+          }
         />
-        <ol className="education-grid">
-          {education.map(
-            ({ degree, institution, current, description }, index) => (
-              <li
-                className="portfolio-card education-card"
-                key={degree}
-                data-reveal
-                data-stagger={index}
-              >
-                <span className="icon-tile">
-                  <HiOutlineBookOpen aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="education-institution">{institution}</p>
-                  <h3>{degree}</h3>
+        {!records?.length && (
+          <p className="text-center" role="status">
+            {records
+              ? "No academic records are available yet."
+              : "Academic records are temporarily unavailable."}
+          </p>
+        )}
+        {!!records?.length && (
+          <ol className="education-grid">
+            {records.map(
+              (
+                {
+                  id,
+                  degree,
+                  institution,
+                  current,
+                  duration,
+                  description,
+                  logo,
+                },
+                index
+              ) => (
+                <li
+                  className="portfolio-card education-card"
+                  key={id}
+                  data-reveal
+                  data-stagger={index}
+                >
+                  <div className="academic-card-header">
+                    <span className="icon-tile academic-logo">
+                      {logo ? (
+                        <Image src={logo.imageUrl} alt="" fill unoptimized />
+                      ) : (
+                        <HiOutlineBookOpen aria-hidden="true" />
+                      )}
+                    </span>
+                    <div>
+                      <p className="education-institution">{institution}</p>
+                      <h3>{degree}</h3>
+                    </div>
+                  </div>
+                  <div className="academic-meta">
+                    {current !== undefined && (
+                      <span
+                        className={
+                          current
+                            ? "status-pill status-pill--current"
+                            : "status-pill"
+                        }
+                      >
+                        {current ? "In progress" : "Completed"}
+                      </span>
+                    )}
+                    {duration && <span>{duration}</span>}
+                  </div>
                   {description && <p>{description}</p>}
-                </div>
-                {current && (
-                  <span className="status-pill status-pill--current">
-                    In progress
-                  </span>
-                )}
-              </li>
-            )
-          )}
-        </ol>
+                </li>
+              )
+            )}
+          </ol>
+        )}
       </div>
     </section>
   )

@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 import { formatDate, type Collection, type RecordData } from "./data"
+import { EducationLogos } from "./education-logos"
 import { saveDemo, useAdmin } from "./store"
 import {
   Badge,
@@ -187,7 +188,7 @@ export function CollectionManager({
         return
       }
     }
-    const record = { id: editor.id || crypto.randomUUID(), values }
+    const record = { ...editor, id: editor.id || crypto.randomUUID(), values }
     const successful = saveDemo(
       (data) => ({
         ...data,
@@ -363,6 +364,7 @@ export function CollectionManager({
           </Button>
         </div>
       </Heading>
+      {collection === "education" && <EducationLogos />}
       <div className="admin-toolbar">
         <div className="admin-search-field">
           <Search size={16} />

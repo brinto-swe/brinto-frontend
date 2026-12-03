@@ -24,7 +24,10 @@ export type Blog = {
   en: BlogTranslation
   bn: BlogTranslation
 }
-export type RecordData = { id: string; values: Record<string, string> }
+export type RecordData = {
+  id: string
+  values: Record<string, string>
+}
 export type Collection = "projects" | "education" | "skills" | "certifications"
 export type Message = {
   id: string

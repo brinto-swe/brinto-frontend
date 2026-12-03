@@ -37,17 +37,6 @@ export const researchAreas = [
   "Agricultural Computer Vision",
 ]
 
-export const navigation = [
-  { label: "Home", href: "#home" },
-  { label: "About", href: "#about" },
-  { label: "Education", href: "#education" },
-  { label: "Skills", href: "#skills" },
-  { label: "Projects", href: "#projects" },
-  { label: "Certifications", href: "#certifications" },
-  { label: "Blogs", href: "/blogs" },
-  { label: "Contact", href: "#contact" },
-] as const
-
 export const socialProfiles: { label: string; url?: string }[] = [
   { label: "GitHub" },
   { label: "LinkedIn" },
@@ -82,7 +71,16 @@ export const aboutFeatures = [
   },
 ] as const
 
-export const education = [
+type Education = {
+  degree: string
+  institution: string
+  current?: boolean
+  description?: string
+  duration?: string
+  logoUrl?: string
+}
+
+export const education: readonly Education[] = [
   {
     degree: "Master of Engineering",
     institution: "Yangzhou University",
@@ -93,38 +91,33 @@ export const education = [
   {
     degree: "Bachelor of Engineering in Software Engineering",
     institution: "Yangzhou University",
+    current: false,
   },
 ]
 
 export const skillGroups = [
   {
-    title: "Frontend Development",
-    icon: "screen",
+    title: "Frontend",
     skills: ["React", "Next.js", "Tailwind CSS", "shadcn/ui"],
   },
   {
-    title: "Backend Development",
-    icon: "code",
+    title: "Backend",
     skills: ["Python", "Django", "Node.js", "Express"],
   },
   {
     title: "Databases",
-    icon: "database",
     skills: ["PostgreSQL", "MongoDB", "MySQL"],
   },
   {
     title: "Tools & DevOps",
-    icon: "workflow",
     skills: ["Git", "GitHub", "Docker", "Jenkins"],
   },
   {
     title: "AI / Machine Learning",
-    icon: "ai",
     skills: ["PyTorch", "scikit-learn", "OpenCV", "Jupyter"],
   },
   {
     title: "Others",
-    icon: "stack",
     skills: ["SQL", "REST APIs", "JWT", "Linux"],
   },
 ] as const

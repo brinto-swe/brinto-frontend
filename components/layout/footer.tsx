@@ -1,6 +1,7 @@
 import {
   HiOutlineAcademicCap,
   HiOutlineCheckBadge,
+  HiOutlineBriefcase,
   HiOutlineCodeBracket,
   HiOutlineDocumentText,
   HiOutlineEnvelope,
@@ -11,7 +12,8 @@ import {
   HiOutlineUser,
 } from "react-icons/hi2"
 import { Brand, SocialLinks, Wave } from "@/components/shared/portfolio-ui"
-import { navigation, profile } from "@/data/portfolio"
+import { navigation } from "@/data/navigation"
+import { profile } from "@/data/portfolio"
 import { banglaNavigation } from "@/data/blog/copy"
 import type { Language } from "@/data/blog/schema"
 
@@ -19,6 +21,7 @@ const footerIcons = {
   Home: HiOutlineHome,
   About: HiOutlineUser,
   Education: HiOutlineAcademicCap,
+  Experience: HiOutlineBriefcase,
   Skills: HiOutlineCodeBracket,
   Projects: HiOutlineFolder,
   Certifications: HiOutlineCheckBadge,
@@ -29,6 +32,11 @@ const footerIcons = {
 export function Footer({ blogLanguage }: { blogLanguage?: Language }) {
   const bangla = blogLanguage === "bn"
   const home = blogLanguage ? "/" : ""
+  const projectsIndex = navigation.findIndex(({ href }) => href === "#projects")
+  const linkGroups = [
+    navigation.slice(0, projectsIndex),
+    navigation.slice(projectsIndex),
+  ]
   return (
     <footer className="portfolio-footer" data-view-motion>
       <Wave className="footer-wave footer-wave--top" />
@@ -51,28 +59,24 @@ export function Footer({ blogLanguage }: { blogLanguage?: Language }) {
               <nav className="footer-column" key={title} aria-label={title}>
                 <h2>{title}</h2>
                 <ul>
-                  {navigation
-                    .slice(index * 4, index * 4 + 4)
-                    .map(({ label, href }) => {
-                      const Icon = footerIcons[label]
-                      return (
-                        <li key={href}>
-                          <a
-                            href={
-                              href.startsWith("#") ? `${home}${href}` : href
-                            }
-                            aria-current={
-                              blogLanguage && href === "/blogs"
-                                ? "page"
-                                : undefined
-                            }
-                          >
-                            <Icon aria-hidden="true" />
-                            {bangla ? banglaNavigation[label] : label}
-                          </a>
-                        </li>
-                      )
-                    })}
+                  {linkGroups[index].map(({ label, href }) => {
+                    const Icon = footerIcons[label]
+                    return (
+                      <li key={href}>
+                        <a
+                          href={href.startsWith("#") ? `${home}${href}` : href}
+                          aria-current={
+                            blogLanguage && href === "/blogs"
+                              ? "page"
+                              : undefined
+                          }
+                        >
+                          <Icon aria-hidden="true" />
+                          {bangla ? banglaNavigation[label] : label}
+                        </a>
+                      </li>
+                    )
+                  })}
                 </ul>
               </nav>
             )

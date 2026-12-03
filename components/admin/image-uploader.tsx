@@ -10,6 +10,7 @@ type ImageMimeType = (typeof mimeTypes)[number]
 export type ImageUploadPurpose =
   | "profile"
   | "project"
+  | "education-logo"
   | "certification-thumbnail"
   | "blog-cover"
   | "blog-content"

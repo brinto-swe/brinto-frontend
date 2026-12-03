@@ -20,7 +20,14 @@ type LegacyBlog = Omit<Blog, "en" | "bn"> & {
   en: LegacyTranslation
   bn: LegacyTranslation
 }
-type LegacySnapshot = Partial<Omit<AdminData, "activities" | "blogs">> & {
+type LegacySnapshot = Partial<
+  Omit<AdminData, "activities" | "blogs" | "records">
+> & {
+  records?: AdminData["records"] & {
+    education: (AdminData["records"]["education"][number] & {
+      universityLogo?: unknown
+    })[]
+  }
   blogs?: LegacyBlog[]
   settings?: unknown
   activities?: (
@@ -33,6 +40,9 @@ export function readSnapshot(stored: string): AdminData {
   if (!data || typeof data !== "object" || Array.isArray(data)) return seed
 
   delete data.settings
+  if (Array.isArray(data.records?.education)) {
+    for (const entry of data.records.education) delete entry.universityLogo
+  }
   const activities = Array.isArray(data.activities)
     ? data.activities.filter((activity) => activity.section !== "settings")
     : seed.activities

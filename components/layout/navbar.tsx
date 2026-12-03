@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { HiOutlineBars3, HiOutlineUser, HiOutlineXMark } from "react-icons/hi2"
 import { Brand } from "@/components/shared/portfolio-ui"
-import { navigation } from "@/data/portfolio"
+import { navigation } from "@/data/navigation"
 import { banglaNavigation } from "@/data/blog/copy"
 import type { Language } from "@/data/blog/schema"
 

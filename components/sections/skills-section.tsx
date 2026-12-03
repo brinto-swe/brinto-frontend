@@ -1,23 +1,11 @@
+import { SectionHeading, Wave } from "@/components/shared/portfolio-ui"
 import {
-  HiOutlineCircleStack,
   HiOutlineCodeBracket,
   HiOutlineCommandLine,
-  HiOutlineComputerDesktop,
   HiOutlineCpuChip,
   HiOutlineRectangleStack,
 } from "react-icons/hi2"
-import { SectionHeading, Wave } from "@/components/shared/portfolio-ui"
-import { TechnologyIcon } from "@/components/shared/technology-icon"
-import { skillGroups } from "@/data/portfolio"
-
-const groupIcons = {
-  screen: HiOutlineComputerDesktop,
-  code: HiOutlineCodeBracket,
-  database: HiOutlineCircleStack,
-  workflow: HiOutlineCommandLine,
-  ai: HiOutlineCpuChip,
-  stack: HiOutlineRectangleStack,
-}
+import { SkillsShowcase } from "./skills-showcase"
 
 const skillHighlights = [
   {
@@ -65,7 +53,7 @@ export function SkillsSection() {
             <ul>
               {skillHighlights.map(({ icon: Icon, title, text }) => (
                 <li key={title}>
-                  <span className="icon-tile">
+                  <span className="skills-highlight-icon">
                     <Icon aria-hidden="true" />
                   </span>
                   <div>
@@ -76,32 +64,7 @@ export function SkillsSection() {
               ))}
             </ul>
           </div>
-          <div className="skills-grid">
-            {skillGroups.map(({ title, icon, skills }, index) => {
-              const Icon = groupIcons[icon]
-              return (
-                <article
-                  className="portfolio-card skill-card"
-                  key={title}
-                  data-reveal
-                  data-stagger={index % 3}
-                >
-                  <h3>
-                    <Icon aria-hidden="true" />
-                    {title}
-                  </h3>
-                  <ul>
-                    {skills.map((skill) => (
-                      <li key={skill}>
-                        <TechnologyIcon name={skill} />
-                        <span>{skill}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              )
-            })}
-          </div>
+          <SkillsShowcase />
         </div>
       </div>
       <Wave />
