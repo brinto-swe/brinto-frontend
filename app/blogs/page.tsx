@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import { BlogFeed } from "@/components/blog/blog-feed"
 import { blogBengali } from "@/lib/blog-font"
+import { backendOrigin } from "@/lib/backend-origin"
+import { fetchBlogPage } from "@/data/blog/api"
 import "../portfolio.css"
 import "./blogs.css"
 import "./article-prose.css"
@@ -11,6 +13,14 @@ export const metadata: Metadata = {
     "Read Brinto.dev’s bilingual demo articles on AI, web development, and software engineering in English and Bangla.",
 }
 
-export default function BlogsPage() {
-  return <BlogFeed fontClass={blogBengali.variable} />
+export const dynamic = "force-dynamic"
+
+export default async function BlogsPage() {
+  let initialPage = null
+  try {
+    initialPage = await fetchBlogPage({}, undefined, backendOrigin())
+  } catch {
+    // The page can still render its retry state while the API is unavailable.
+  }
+  return <BlogFeed fontClass={blogBengali.variable} initialPage={initialPage} />
 }

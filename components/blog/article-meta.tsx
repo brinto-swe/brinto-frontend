@@ -1,7 +1,8 @@
 import Image from "next/image"
 import { HiOutlineCalendarDays, HiOutlineClock } from "react-icons/hi2"
-import { blogAuthor, feedCopy } from "@/data/blog/copy"
-import { categories, type BlogPost, type Language } from "@/data/blog/schema"
+import { feedCopy } from "@/data/blog/copy"
+import type { PublicPostCard } from "@/data/blog/api"
+import { categories, type Language } from "@/data/blog/schema"
 
 const dateFormat = {
   en: new Intl.DateTimeFormat("en-US", {
@@ -18,7 +19,7 @@ const minutesFormat = {
   bn: new Intl.NumberFormat("bn-BD"),
 }
 
-type ArticleMetaProps = { post: BlogPost; language: Language }
+type ArticleMetaProps = { post: PublicPostCard; language: Language }
 
 export function ArticleLabels({ post, language }: ArticleMetaProps) {
   return (
@@ -35,9 +36,9 @@ export function ArticleMeta({ post, language }: ArticleMetaProps) {
   return (
     <div className="blog-meta">
       <div className="blog-card-details">
-        <time dateTime={post.date}>
+        <time dateTime={post.publishedAt}>
           <HiOutlineCalendarDays aria-hidden="true" />
-          {dateFormat[language].format(new Date(`${post.date}T00:00:00Z`))}
+          {dateFormat[language].format(new Date(post.publishedAt))}
         </time>
         <span>
           <HiOutlineClock aria-hidden="true" />
@@ -56,7 +57,7 @@ export function ArticleMeta({ post, language }: ArticleMetaProps) {
             alt=""
           />
         </span>
-        {blogAuthor[language]}
+        {post.author[language]}
       </div>
     </div>
   )

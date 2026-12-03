@@ -59,6 +59,12 @@ export type Inline =
   | { kind: "link"; text: string; href: string }
   | InlineSpan
 
+export type BlogImageAsset = {
+  assetId: string
+  mimeType: "image/jpeg" | "image/png" | "image/webp"
+  fileSize: number
+}
+
 export type ArticleList = {
   kind: "list"
   ordered: boolean
@@ -77,6 +83,7 @@ export type ArticleBlock =
       height: number
       alt: string
       caption: string
+      asset?: BlogImageAsset
     }
 
 export type BlogPost = {

@@ -19,6 +19,15 @@ type FeedCopy = {
   results: (visible: string, total: string) => string
   empty: string
   emptyHint: string
+  loading: string
+  unavailable: string
+  loadMoreError: string
+  queryLimit: string
+  retry: string
+  articleLoading: string
+  articleUnavailable: string
+  articleMissing: string
+  articleMissingHint: string
   reset: string
   more: string
   end: string
@@ -53,6 +62,16 @@ export const feedCopy: Localized<FeedCopy> = {
     results: (visible, total) => `Showing ${visible} of ${total} posts`,
     empty: "No matching articles",
     emptyHint: "Try a different search term or choose another category.",
+    loading: "Loading articles…",
+    unavailable: "Articles are temporarily unavailable.",
+    loadMoreError: "More articles couldn’t be loaded.",
+    queryLimit: "Use up to 16 different words in your search.",
+    retry: "Try again",
+    articleLoading: "Loading article…",
+    articleUnavailable: "This article couldn’t be loaded.",
+    articleMissing: "Article not found",
+    articleMissingHint:
+      "This article may have moved or is no longer available.",
     reset: "Reset filters",
     more: "Load More Posts",
     end: "You’ve reached the end of the feed.",
@@ -87,6 +106,15 @@ export const feedCopy: Localized<FeedCopy> = {
       `মোট ${total}টি লেখার মধ্যে ${visible}টি দেখানো হচ্ছে`,
     empty: "মিলে যায় এমন নিবন্ধ নেই",
     emptyHint: "ভিন্ন শব্দ দিয়ে খুঁজুন অথবা অন্য বিষয় বেছে নিন।",
+    loading: "নিবন্ধ লোড হচ্ছে…",
+    unavailable: "নিবন্ধগুলো সাময়িকভাবে পাওয়া যাচ্ছে না।",
+    loadMoreError: "আরও নিবন্ধ লোড করা যায়নি।",
+    queryLimit: "অনুসন্ধানে সর্বোচ্চ ১৬টি ভিন্ন শব্দ ব্যবহার করুন।",
+    retry: "আবার চেষ্টা করুন",
+    articleLoading: "নিবন্ধ লোড হচ্ছে…",
+    articleUnavailable: "এই নিবন্ধটি লোড করা যায়নি।",
+    articleMissing: "নিবন্ধটি পাওয়া যায়নি",
+    articleMissingHint: "নিবন্ধটি সরানো হয়ে থাকতে পারে বা আর উপলভ্য নেই।",
     reset: "ফিল্টার সরান",
     more: "আরও লেখা দেখুন",
     end: "সব লেখা দেখানো হয়েছে।",

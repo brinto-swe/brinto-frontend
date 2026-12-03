@@ -32,6 +32,8 @@ import { Toaster } from "sonner"
 import { signOut } from "@/lib/auth-client"
 import { adminHref, routes } from "./routes"
 import { saveDemo, useAdmin } from "./store"
+import { adminPostsPath, readAdminPosts } from "./admin-blog-api"
+import { useAdminBlogQuery } from "./use-admin-blog-query"
 import { Button, Confirm, Empty, Modal, safeUrl } from "./ui"
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -42,7 +44,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     documents,
     messages,
     records,
-    blogs,
     activities,
     unreadActivities,
   } = useAdmin()
@@ -54,6 +55,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [query, setQuery] = useState("")
   const [signingOut, setSigningOut] = useState(false)
   const [logoutError, setLogoutError] = useState("")
+  const blogSearch = useAdminBlogQuery(
+    dialog === "search" && query.trim()
+      ? adminPostsPath({ query, limit: 5 })
+      : null,
+    readAdminPosts,
+    200
+  )
 
   function openLogout() {
     setLogoutError("")
@@ -92,11 +100,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       href: adminHref(segment),
       category: "Page",
     })),
-    ...blogs.map((blog) => ({
-      label: blog.en.title || blog.bn.title || "Untitled article",
-      href: `/admin/blogs/${blog.id}/edit`,
-      category: "Blog",
-    })),
     ...Object.entries(records).flatMap(([section, collection]) =>
       collection.map((record) => ({
         label: record.values.title,
@@ -122,11 +125,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         : []
     ),
   ]
-  const matches = searchItems
-    .filter(({ label, category }) =>
+  const matches = [
+    ...searchItems.filter(({ label, category }) =>
       `${label} ${category}`.toLowerCase().includes(query.trim().toLowerCase())
-    )
-    .slice(0, 10)
+    ),
+    ...(blogSearch.data?.items ?? []).map((post) => ({
+      label: post.title.en || post.title.bn || "Untitled article",
+      href: `/admin/blogs/${post.id}/edit`,
+      category: "Blog",
+    })),
+  ].slice(0, 10)
   const avatar = (
     <Avatar className="admin-avatar">
       <AvatarImage src={safeUrl(profile.photo)} alt="" />
@@ -313,7 +321,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </main>
         <footer className="admin-footer">
           <span>Brinto.dev workspace</span>
-          <span>Demo mode · Browser storage only</span>
+          <span>
+            Blogs saved to the server · Other modules use browser storage
+          </span>
         </footer>
       </div>
       <Modal
@@ -326,9 +336,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search…"
+          maxLength={200}
           aria-label="Search query"
         />
         <div className="admin-list">
+          {blogSearch.loading && <p role="status">Searching blogs…</p>}
+          {blogSearch.error && <p role="status">Blog results unavailable.</p>}
           {matches.length ? (
             matches.map(({ label, href, category }) => (
               <Link
@@ -340,9 +353,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 <small>{category}</small>
               </Link>
             ))
-          ) : (
+          ) : !blogSearch.loading && !blogSearch.error ? (
             <Empty />
-          )}
+          ) : null}
         </div>
       </Modal>
       <Modal

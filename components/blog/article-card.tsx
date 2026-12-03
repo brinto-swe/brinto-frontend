@@ -1,4 +1,5 @@
 import { useState } from "react"
+import Image from "next/image"
 import { HiArrowUpRight, HiOutlineLink, HiOutlineShare } from "react-icons/hi2"
 import { DialogTrigger } from "@/components/ui/dialog"
 import { ArticleLabels, ArticleMeta } from "./article-meta"
@@ -8,7 +9,8 @@ import {
   type ShareFeedback,
 } from "./article-sharing"
 import { feedCopy } from "@/data/blog/copy"
-import type { BlogPost, Language } from "@/data/blog/schema"
+import type { PublicPostCard } from "@/data/blog/api"
+import type { Language } from "@/data/blog/schema"
 
 function articleUrl(id: string) {
   const url = new URL(window.location.href)
@@ -21,14 +23,14 @@ function ShareActions({
   post,
   language,
 }: {
-  post: BlogPost
+  post: PublicPostCard
   language: Language
 }) {
   const [feedback, setFeedback] = useState<ShareFeedback | null>(null)
   const copy = feedCopy[language]
 
   async function share() {
-    const url = articleUrl(post.id)
+    const url = articleUrl(post.slug)
     setFeedback(null)
     setFeedback(await shareArticle(navigator, post.title[language], url))
   }
@@ -43,7 +45,7 @@ function ShareActions({
         <button
           type="button"
           onClick={async () =>
-            setFeedback(await copyArticleLink(navigator, articleUrl(post.id)))
+            setFeedback(await copyArticleLink(navigator, articleUrl(post.slug)))
           }
         >
           <HiOutlineLink aria-hidden="true" />
@@ -73,23 +75,34 @@ export function ArticleCard({
   post,
   language,
 }: {
-  post: BlogPost
+  post: PublicPostCard
   language: Language
 }) {
   const copy = feedCopy[language]
-  const headingId = `${post.id}-title`
-  const cover = post.cover
+  const headingId = `${post.slug}-title`
+  const image = post.featuredImage
 
   return (
     <article aria-labelledby={headingId} className="blog-card portfolio-card">
       <header className="blog-card-top">
-        {cover !== undefined && (
+        {image?.kind === "sprite" && (
           <div
             className="blog-thumbnail"
             aria-hidden="true"
             style={{
-              backgroundPosition: `${(cover % 3) * 50}% ${cover < 3 ? "12.5%" : "87.5%"}`,
+              backgroundPosition: `${(image.tile % 3) * 50}% ${image.tile < 3 ? "12.5%" : "87.5%"}`,
             }}
+          />
+        )}
+        {image?.kind === "image" && (
+          <Image
+            className="blog-thumbnail blog-cover-image"
+            src={image.src}
+            alt={image.alt[language]}
+            width={image.width}
+            height={image.height}
+            unoptimized={/^https:\/\//i.test(image.src)}
+            sizes="(max-width: 560px) 40vw, 180px"
           />
         )}
         <div className="blog-card-meta">
@@ -106,8 +119,8 @@ export function ArticleCard({
       </ul>
       <div className="blog-card-tools">
         <DialogTrigger
-          id={`read-${post.id}`}
-          data-article-id={post.id}
+          id={`read-${post.slug}`}
+          data-article-id={post.slug}
           className="blog-read"
         >
           {copy.readMore}

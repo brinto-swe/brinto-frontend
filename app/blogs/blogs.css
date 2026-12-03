@@ -298,6 +298,11 @@ html:has(.blog-page) {
   background: #0b2249 url("/blog/covers.webp") no-repeat;
   background-size: 300% auto;
 }
+.blog-cover-image {
+  height: auto;
+  object-fit: cover;
+  background-image: none;
+}
 
 .blog-card-meta {
   min-width: 0;
@@ -492,6 +497,42 @@ html:has(.blog-page) {
   padding-top: 1.5rem;
   text-align: center;
   color: #3e587a;
+}
+
+.blog-reactions {
+  display: grid;
+  gap: 0.4rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.blog-reaction-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.blog-reaction-options button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid #9dbde8;
+  border-radius: 999px;
+  background: white;
+  color: var(--blue-deep);
+}
+.blog-reaction-options button:hover:not(:disabled) {
+  background: #edf5ff;
+}
+.blog-reaction-options button[aria-pressed="true"] {
+  border-color: var(--blue-deep);
+  background: #dcecff;
+  font-weight: 700;
+}
+.blog-reaction-options button:disabled {
+  cursor: wait;
 }
 
 .blog-pagination > p:empty {

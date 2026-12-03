@@ -27,6 +27,7 @@ type Props = {
   purpose: ImageUploadPurpose
   value: UploadedImage | null
   onChange: (image: UploadedImage | null) => void
+  onUploadingChange?: (uploading: boolean) => void
   label?: string
   maxBytes?: number
 }
@@ -83,12 +84,16 @@ export function AdminImageUploader({
   purpose,
   value,
   onChange,
+  onUploadingChange,
   label = "Image",
   maxBytes = 5 * 1024 * 1024,
 }: Props) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const activeUpload = useRef<XMLHttpRequest | null>(null)
+  const notifyUpload = useRef<((uploading: boolean) => void) | undefined>(
+    undefined
+  )
   const [state, setState] = useState<UploadState | null>(null)
   const uploading = state?.status === "uploading" ? state : null
   const localPreview = uploading?.preview
@@ -98,6 +103,8 @@ export function AdminImageUploader({
     return () => {
       const request = activeUpload.current
       activeUpload.current = null
+      notifyUpload.current?.(false)
+      notifyUpload.current = undefined
       request?.abort()
     }
   }, [])
@@ -122,6 +129,8 @@ export function AdminImageUploader({
 
     const request = new XMLHttpRequest()
     activeUpload.current = request
+    notifyUpload.current = onUploadingChange
+    notifyUpload.current?.(true)
     setState({
       status: "uploading",
       preview: URL.createObjectURL(file),
@@ -134,6 +143,7 @@ export function AdminImageUploader({
     function fail(status: number) {
       if (activeUpload.current !== request) return
       activeUpload.current = null
+      endUpload()
       setState({ status: "error", message: uploadError(status) })
     }
 
@@ -159,6 +169,7 @@ export function AdminImageUploader({
         return
       }
       activeUpload.current = null
+      endUpload()
       setState({ status: "success" })
       onChange(result)
     }
@@ -167,9 +178,15 @@ export function AdminImageUploader({
     request.send(form)
   }
 
+  function endUpload() {
+    notifyUpload.current?.(false)
+    notifyUpload.current = undefined
+  }
+
   function removeImage() {
     const request = activeUpload.current
     activeUpload.current = null
+    endUpload()
     request?.abort()
     setState(null)
     if (!request && value) onChange(null)

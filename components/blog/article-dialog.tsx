@@ -1,4 +1,4 @@
-import { useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { HiOutlineXMark } from "react-icons/hi2"
 import {
   DialogClose,
@@ -8,20 +8,22 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { feedCopy } from "@/data/blog/copy"
-import type { BlogPost, Language } from "@/data/blog/schema"
+import { fetchBlogArticle, type PublicPost } from "@/data/blog/api"
+import type { Language } from "@/data/blog/schema"
 import { ArticleContent } from "./article-content"
 import { ArticleLabels, ArticleMeta } from "./article-meta"
 import { BlogLanguage } from "./blog-language"
+import { ReactionControls } from "./reaction-controls"
 
 export function ArticleDialog({
-  post,
+  slug,
   language,
   fontClass,
   open,
   onLanguageChange,
   finalFocus,
 }: {
-  post: BlogPost
+  slug: string
   language: Language
   fontClass: string
   open: boolean
@@ -29,7 +31,36 @@ export function ArticleDialog({
   finalFocus: () => HTMLElement | null
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState<
+    | { attempt: number; post: PublicPost | null }
+    | { attempt: number; failed: true }
+  >()
   const copy = feedCopy[language]
+  const current = result?.attempt === attempt ? result : undefined
+  const post = current && "post" in current ? current.post : null
+  const failed = current && "failed" in current
+  const title =
+    post?.title[language] ??
+    (!current
+      ? copy.articleLoading
+      : failed
+        ? copy.articleUnavailable
+        : copy.articleMissing)
+
+  useEffect(() => {
+    if (!open) return
+    const request = new AbortController()
+    void fetchBlogArticle(slug, request.signal).then(
+      (article) => {
+        if (!request.signal.aborted) setResult({ attempt, post: article })
+      },
+      () => {
+        if (!request.signal.aborted) setResult({ attempt, failed: true })
+      }
+    )
+    return () => request.abort()
+  }, [slug, open, attempt])
 
   return (
     <DialogContent
@@ -42,7 +73,7 @@ export function ArticleDialog({
     >
       <DialogHeader className="blog-reader-header">
         <div className="blog-reader-topline">
-          <ArticleLabels post={post} language={language} />
+          {post && <ArticleLabels post={post} language={language} />}
           <div className="blog-reader-controls">
             {open && (
               <BlogLanguage language={language} onChange={onLanguageChange} />
@@ -62,11 +93,11 @@ export function ArticleDialog({
           tabIndex={-1}
           className="blog-reader-title"
         >
-          {post.title[language]}
+          {title}
         </DialogTitle>
-        <ArticleMeta post={post} language={language} />
+        {post && <ArticleMeta post={post} language={language} />}
         <DialogDescription className="sr-only">
-          {post.excerpt[language]}
+          {post?.excerpt[language] ?? title}
         </DialogDescription>
       </DialogHeader>
       <div
@@ -74,10 +105,39 @@ export function ArticleDialog({
         tabIndex={0}
         role="region"
         aria-label={copy.articleBody}
+        aria-busy={!current}
       >
         <div className="blog-prose">
-          <p className="blog-reader-lead">{post.excerpt[language]}</p>
-          <ArticleContent blocks={post.content[language]} />
+          {post ? (
+            <>
+              <p className="blog-reader-lead">{post.excerpt[language]}</p>
+              <ArticleContent blocks={post.content[language]} />
+              {post.id && (
+                <ReactionControls
+                  key={post.id}
+                  postId={post.id}
+                  language={language}
+                />
+              )}
+            </>
+          ) : !current ? (
+            <p role="status">{copy.articleLoading}</p>
+          ) : failed ? (
+            <div className="blog-pagination">
+              <p className="sr-only" role="alert">
+                {copy.articleUnavailable}
+              </p>
+              <button
+                className="portfolio-button portfolio-button--outline"
+                type="button"
+                onClick={() => setAttempt((value) => value + 1)}
+              >
+                {copy.retry}
+              </button>
+            </div>
+          ) : (
+            <p role="status">{copy.articleMissingHint}</p>
+          )}
         </div>
       </div>
     </DialogContent>

@@ -33,6 +33,8 @@ import {
 import { analytics, traffic } from "./data"
 import { adminHref, routes } from "./routes"
 import { useAdmin } from "./store"
+import { adminPostsPath, readAdminPosts } from "./admin-blog-api"
+import { useAdminBlogQuery } from "./use-admin-blog-query"
 import { Heading } from "./ui"
 
 const number = new Intl.NumberFormat("en")
@@ -70,22 +72,23 @@ const periods = [
 export function Dashboard() {
   const [period, setPeriod] = useState(6)
   const data = useAdmin()
+  const blogs = useAdminBlogQuery(adminPostsPath({ limit: 1 }), readAdminPosts)
   const months = analytics.slice(-period)
   const visitors = months.reduce((sum, month) => sum + month.visitors, 0)
   const views = months.reduce((sum, month) => sum + month.views, 0)
   const stats = [
     {
       title: "Total blog posts",
-      value: data.blogs.length,
-      detail: "All article statuses",
+      value: blogs.data?.total,
+      detail: blogs.error ? "Blog count unavailable" : "All article statuses",
       icon: BookOpen,
       color: "blue",
       href: "/admin/blogs",
     },
     {
       title: "Published articles",
-      value: data.blogs.filter((post) => post.status === "Published").length,
-      detail: "Published in this demo",
+      value: blogs.data?.countsByStatus.published,
+      detail: blogs.error ? "Blog count unavailable" : "Published articles",
       icon: CircleCheck,
       color: "green",
       href: "/admin/blogs?status=Published",
@@ -170,7 +173,7 @@ export function Dashboard() {
             </span>
             <ArrowUpRight size={15} className="admin-metric-arrow" />
             <span>{title}</span>
-            <strong>{number.format(value)}</strong>
+            <strong>{value === undefined ? "—" : number.format(value)}</strong>
             <small>{detail}</small>
           </Link>
         ))}

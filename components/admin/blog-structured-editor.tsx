@@ -356,11 +356,13 @@ function BlockFields({
   asset,
   onChange,
   onImage,
+  onUploadingChange,
 }: {
   block: ArticleBlock
   asset?: UploadedImage
   onChange: (block: ArticleBlock) => void
   onImage: (asset: UploadedImage | null) => void
+  onUploadingChange?: (uploading: boolean) => void
 }) {
   switch (block.kind) {
     case "paragraph":
@@ -425,6 +427,7 @@ function BlockFields({
             purpose="blog-content"
             value={asset ?? null}
             onChange={onImage}
+            onUploadingChange={onUploadingChange}
             label="Article image"
           />
           <div className="flex flex-wrap gap-2">
@@ -475,11 +478,13 @@ function BlockFields({
 export function StructuredEditor({
   translation,
   onChange,
+  onUploadingChange,
 }: {
   translation: BlogTranslation
   onChange: (update: (translation: BlogTranslation) => BlogTranslation) => void
+  onUploadingChange?: (key: number, uploading: boolean) => void
 }) {
-  const { content, imageAssets } = translation
+  const { content } = translation
   const [keys, setKeys] = useState(() => content.map((_, index) => index))
   const positions = useRef(keys)
   const nextKey = useRef(keys.length)
@@ -492,8 +497,7 @@ export function StructuredEditor({
 
   function updateBlock(
     key: number,
-    update: (block: ArticleBlock) => ArticleBlock,
-    asset?: UploadedImage
+    update: (block: ArticleBlock) => ArticleBlock
   ) {
     const position = positions.current.indexOf(key)
     if (position < 0) return
@@ -502,14 +506,6 @@ export function StructuredEditor({
       content: current.content.map((block, index) =>
         index === position ? update(block) : block
       ),
-      ...(asset && {
-        imageAssets: [
-          ...(current.imageAssets ?? []).filter(
-            (item) => item.imageUrl !== asset.imageUrl
-          ),
-          asset,
-        ],
-      }),
     }))
   }
 
@@ -584,24 +580,36 @@ export function StructuredEditor({
             <BlockFields
               block={block}
               asset={
-                block.kind === "image"
-                  ? imageAssets?.find((item) => item.imageUrl === block.src)
+                block.kind === "image" && block.asset
+                  ? {
+                      ...block.asset,
+                      imageUrl: block.src,
+                      width: block.width,
+                      height: block.height,
+                    }
                   : undefined
               }
               onChange={(updated) => updateBlock(key, () => updated)}
+              onUploadingChange={(uploading) =>
+                onUploadingChange?.(key, uploading)
+              }
               onImage={(asset) =>
-                updateBlock(
-                  key,
-                  (current) =>
-                    current.kind === "image"
-                      ? {
-                          ...current,
-                          src: asset?.imageUrl ?? "",
-                          width: asset?.width ?? 0,
-                          height: asset?.height ?? 0,
-                        }
-                      : current,
-                  asset ?? undefined
+                updateBlock(key, (current) =>
+                  current.kind === "image"
+                    ? {
+                        ...current,
+                        src: asset?.imageUrl ?? "",
+                        width: asset?.width ?? 0,
+                        height: asset?.height ?? 0,
+                        asset: asset
+                          ? {
+                              assetId: asset.assetId,
+                              mimeType: asset.mimeType,
+                              fileSize: asset.fileSize,
+                            }
+                          : undefined,
+                      }
+                    : current
                 )
               }
             />

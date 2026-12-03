@@ -13,20 +13,14 @@ import { Wave } from "@/components/shared/portfolio-ui"
 import { PortfolioMotion } from "@/components/shared/portfolio-motion"
 import { ArticleCard } from "./article-card"
 import { ArticleDialog } from "./article-dialog"
-import { BlogLanguage, blogLanguages } from "./blog-language"
+import { BlogLanguage } from "./blog-language"
 import { Dialog } from "@/components/ui/dialog"
-import { blogAuthor, feedCopy } from "@/data/blog/copy"
-import { blogPosts } from "@/data/blog/posts"
-import {
-  categories,
-  searchableBlock,
-  type BlogPost,
-  type Category,
-  type Language,
-} from "@/data/blog/schema"
+import { feedCopy } from "@/data/blog/copy"
+import { isArticleSlug, type BlogPage } from "@/data/blog/api"
+import { categories, type Category, type Language } from "@/data/blog/schema"
+import { useBlogFeed } from "./use-blog-feed"
 
 const categoryKeys = Object.keys(categories) as Category[]
-const pageSize = 6
 const languageKey = "brinto-blog-language"
 const languageChange = "brinto-blog-language-change"
 const numberFormat = {
@@ -73,39 +67,42 @@ function setLanguage(language: Language) {
 
 function subscribeHash(notify: () => void) {
   window.addEventListener("hashchange", notify)
-  return () => window.removeEventListener("hashchange", notify)
+  window.addEventListener("popstate", notify)
+  return () => {
+    window.removeEventListener("hashchange", notify)
+    window.removeEventListener("popstate", notify)
+  }
 }
 
-function setArticleHash(id?: string) {
+function openArticle(slug: string) {
   const url = new URL(window.location.href)
-  url.hash = id ?? ""
+  url.hash = slug
+  window.history.pushState(
+    { ...window.history.state, brintoArticle: slug },
+    "",
+    url
+  )
+  window.dispatchEvent(new Event("hashchange"))
+}
+
+function closeArticle(slug: string) {
+  if (window.history.state?.brintoArticle === slug) {
+    window.history.back()
+    return
+  }
+  const url = new URL(window.location.href)
+  url.hash = ""
   window.history.replaceState(window.history.state, "", url)
   window.dispatchEvent(new Event("hashchange"))
 }
 
-function normalize(text: string) {
-  return text
-    .normalize("NFC")
-    .toLowerCase()
-    .replace(/[\u200B-\u200D]/g, "")
-}
-
-const indexedPosts = blogPosts.map((post) => ({
-  post,
-  text: normalize(
-    blogLanguages
-      .flatMap((language) => [
-        blogAuthor[language],
-        post.title[language],
-        post.excerpt[language],
-        ...post.tags[language],
-        ...post.content[language].map(searchableBlock),
-      ])
-      .join(" ")
-  ),
-}))
-
-export function BlogFeed({ fontClass }: { fontClass: string }) {
+export function BlogFeed({
+  fontClass,
+  initialPage,
+}: {
+  fontClass: string
+  initialPage: BlogPage | null
+}) {
   const language = useSyncExternalStore<Language>(
     subscribeLanguage,
     getLanguage,
@@ -116,54 +113,41 @@ export function BlogFeed({ fontClass }: { fontClass: string }) {
     () => window.location.hash.slice(1),
     () => ""
   )
-  const [query, setQuery] = useState("")
-  const [category, setCategory] = useState<Category | "all">("all")
-  const [limit, setLimit] = useState(pageSize)
-  const [closingArticle, setClosingArticle] = useState<BlogPost | null>(null)
+  const {
+    filters: { query, category },
+    result,
+    change,
+    loadMore,
+  } = useBlogFeed(initialPage)
+  const [closingSlug, setClosingSlug] = useState<string | null>(null)
   const searchField = useRef<HTMLInputElement>(null)
   const copy = feedCopy[language]
   const number = numberFormat[language]
-  const words = normalize(query.trim()).split(/\s+/).filter(Boolean)
-  const matching = indexedPosts.filter(({ text }) =>
-    words.every((word) => text.includes(word))
-  )
-  const filtered = matching.filter(
-    ({ post }) => category === "all" || post.categories.includes(category)
-  )
-  const visible = filtered.slice(0, limit)
-  const selectedArticle = blogPosts.find(({ id }) => id === hash)
-  const readerArticle = selectedArticle ?? closingArticle
-
-  function updateQuery(value: string) {
-    setQuery(value)
-    setLimit(pageSize)
-  }
-
-  function updateCategory(value: Category | "all") {
-    setCategory(value)
-    setLimit(pageSize)
-  }
+  const page = result.status === "ready" ? result.page : null
+  const articleSlug =
+    hash !== "blog-results" && isArticleSlug(hash) ? hash : null
+  const readerSlug = articleSlug ?? closingSlug
 
   function clearSearch() {
-    updateQuery("")
+    change("", category)
     searchField.current?.focus()
   }
 
   return (
     <Dialog
-      open={Boolean(selectedArticle)}
-      triggerId={readerArticle ? `read-${readerArticle.id}` : null}
+      open={Boolean(articleSlug)}
+      triggerId={readerSlug ? `read-${readerSlug}` : null}
       onOpenChange={(open, { trigger }) => {
         if (open) {
-          const id = trigger?.getAttribute("data-article-id")
-          if (id) setArticleHash(id)
-        } else if (selectedArticle) {
-          setClosingArticle(selectedArticle)
-          setArticleHash()
+          const slug = trigger?.getAttribute("data-article-id")
+          if (slug && slug !== articleSlug) openArticle(slug)
+        } else if (articleSlug) {
+          setClosingSlug(articleSlug)
+          closeArticle(articleSlug)
         }
       }}
       onOpenChangeComplete={(open) => {
-        if (!open) setClosingArticle(null)
+        if (!open) setClosingSlug(null)
       }}
     >
       <div className={`portfolio blog-page ${fontClass}`} lang={language}>
@@ -179,7 +163,7 @@ export function BlogFeed({ fontClass }: { fontClass: string }) {
                   <HiOutlineBookOpen aria-hidden="true" />
                   {copy.badge}
                 </span>
-                {!selectedArticle && (
+                {!articleSlug && (
                   <BlogLanguage language={language} onChange={setLanguage} />
                 )}
               </div>
@@ -214,7 +198,10 @@ export function BlogFeed({ fontClass }: { fontClass: string }) {
                   ref={searchField}
                   type="search"
                   value={query}
-                  onChange={(event) => updateQuery(event.currentTarget.value)}
+                  maxLength={200}
+                  onChange={(event) =>
+                    change(event.currentTarget.value, category, 250)
+                  }
                   aria-label={copy.search}
                   placeholder={copy.search}
                 />
@@ -236,21 +223,20 @@ export function BlogFeed({ fontClass }: { fontClass: string }) {
                 {(["all", ...categoryKeys] as const).map((key) => {
                   const label =
                     key === "all" ? copy.all : categories[key][language]
-                  const count =
-                    key === "all"
-                      ? matching.length
-                      : matching.filter(({ post }) =>
-                          post.categories.includes(key)
-                        ).length
+                  const count = page?.facets[key]
                   return (
                     <button
                       type="button"
                       key={key}
                       aria-pressed={key === category}
-                      onClick={() => updateCategory(key)}
+                      onClick={() => {
+                        if (key !== category) change(query, key)
+                      }}
                     >
                       {label}{" "}
-                      <span aria-hidden="true">{number.format(count)}</span>
+                      {count !== undefined && (
+                        <span aria-hidden="true">{number.format(count)}</span>
+                      )}
                     </button>
                   )
                 })}
@@ -258,37 +244,68 @@ export function BlogFeed({ fontClass }: { fontClass: string }) {
             </div>
             <div className="blog-result-line">
               <p role="status">
-                {copy.results(
-                  number.format(visible.length),
-                  number.format(filtered.length)
-                )}
+                {page &&
+                  copy.results(
+                    number.format(page.items.length),
+                    number.format(page.total)
+                  )}
               </p>
               <span>{copy.demo}</span>
             </div>
-            {visible.length > 0 ? (
+            {result.status === "loading" ? (
+              <div className="portfolio-card blog-empty" role="status">
+                {copy.loading}
+              </div>
+            ) : result.status === "error" ||
+              result.status === "invalid-query" ? (
+              <div className="portfolio-card blog-empty">
+                <h2 role="alert">
+                  {result.status === "error"
+                    ? copy.unavailable
+                    : copy.queryLimit}
+                </h2>
+                <button
+                  className="portfolio-button portfolio-button--outline"
+                  type="button"
+                  onClick={() =>
+                    result.status === "error"
+                      ? change(query, category)
+                      : clearSearch()
+                  }
+                >
+                  {result.status === "error" ? copy.retry : copy.clear}
+                </button>
+              </div>
+            ) : result.status === "ready" && result.page.items.length > 0 ? (
               <>
                 <div className="blog-grid">
-                  {visible.map(({ post }) => (
+                  {result.page.items.map((post) => (
                     <ArticleCard
-                      key={post.id}
+                      key={post.slug}
                       post={post}
                       language={language}
                     />
                   ))}
                 </div>
                 <div className="blog-pagination">
-                  {visible.length < filtered.length && (
+                  {result.more === "error" && (
+                    <p role="alert">{copy.loadMoreError}</p>
+                  )}
+                  {result.page.nextCursor && (
                     <button
                       className="portfolio-button portfolio-button--outline"
                       type="button"
-                      onClick={() => setLimit(visible.length + pageSize)}
+                      onClick={loadMore}
+                      disabled={result.more === "loading"}
                     >
-                      {copy.more}
+                      {result.more === "loading"
+                        ? copy.loading
+                        : result.more === "error"
+                          ? copy.retry
+                          : copy.more}
                     </button>
                   )}
-                  <p role="status">
-                    {visible.length === filtered.length && copy.end}
-                  </p>
+                  <p role="status">{!result.page.nextCursor && copy.end}</p>
                 </div>
               </>
             ) : (
@@ -300,8 +317,8 @@ export function BlogFeed({ fontClass }: { fontClass: string }) {
                   className="portfolio-button portfolio-button--outline"
                   type="button"
                   onClick={() => {
-                    clearSearch()
-                    updateCategory("all")
+                    change("", "all")
+                    searchField.current?.focus()
                   }}
                 >
                   {copy.reset}
@@ -313,17 +330,16 @@ export function BlogFeed({ fontClass }: { fontClass: string }) {
         <Footer blogLanguage={language} />
         <PortfolioMotion />
       </div>
-      {readerArticle && (
+      {readerSlug && (
         <ArticleDialog
-          key={readerArticle.id}
-          post={readerArticle}
+          key={readerSlug}
+          slug={readerSlug}
           language={language}
           fontClass={fontClass}
-          open={Boolean(selectedArticle)}
+          open={Boolean(articleSlug)}
           onLanguageChange={setLanguage}
           finalFocus={() =>
-            document.getElementById(`read-${readerArticle.id}`) ??
-            searchField.current
+            document.getElementById(`read-${readerSlug}`) ?? searchField.current
           }
         />
       )}

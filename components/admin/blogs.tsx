@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
 import { useRouter } from "next/navigation"
-import { useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,16 +18,27 @@ import { ArticleContent } from "@/components/blog/article-content"
 import { blogBengali } from "@/lib/blog-font"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "sonner"
+import { formatDate, type BlogTranslation } from "./data"
+import { categories, type Category } from "@/data/blog/schema"
+import { blogAuthor } from "@/data/blog/copy"
 import {
-  blogCategories,
-  blogStatuses,
-  formatDate,
-  today,
-  type Blog,
-  type BlogTranslation,
-  type BlogStatus,
-} from "./data"
-import { saveDemo, useAdmin } from "./store"
+  adminPostsPath,
+  adminPostPath,
+  readAdminPosts,
+  readAdminPost,
+  saveAdminPost,
+  setAdminPostStatus,
+  deleteAdminPost,
+  AdminBlogError,
+  postStatuses,
+  statusLabel,
+  type AdminPost,
+  type AdminPostCard,
+  type FeaturedImage,
+  type PostEdits,
+  type PostStatus,
+} from "./admin-blog-api"
+import { useAdminBlogQuery } from "./use-admin-blog-query"
 import {
   Badge,
   Button,
@@ -41,56 +52,120 @@ import {
   type Field,
 } from "./ui"
 import { StructuredEditor } from "./blog-structured-editor"
-import { publishableTranslation } from "./blog-editor-model"
 import { AdminImageUploader } from "./image-uploader"
 
 const pageSize = 5
-const statusBadge = (status: BlogStatus) => (
+const statusBadge = (status: PostStatus) => (
   <Badge
     tone={
-      status === "Published"
+      status === "published"
         ? "green"
-        : status === "Draft"
+        : status === "draft"
           ? "amber"
           : "neutral"
     }
   >
-    {status}
+    {statusLabel[status]}
   </Badge>
 )
-const titleOf = (blog: Blog) =>
-  blog.en.title || blog.bn.title || "Untitled draft"
+const titleOf = (blog: AdminPostCard) =>
+  blog.title.en || blog.title.bn || "Untitled draft"
+const categoryOptions = Object.entries(categories) as [
+  Category,
+  (typeof categories)[Category],
+][]
+
+function BlogFailure({
+  error,
+  retry,
+}: {
+  error: AdminBlogError
+  retry?: () => void
+}) {
+  return (
+    <div className="admin-stack" role="alert">
+      <p>{error.message}</p>
+      {Object.keys(error.fields).length > 0 && (
+        <ul className="list-disc ps-5">
+          {Object.entries(error.fields).map(([field, message]) => (
+            <li key={field}>
+              <strong>{field}</strong> — {message}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="admin-actions">
+        {error.status === 401 ? (
+          <Link href="/login" className={buttonVariants()}>
+            Sign in
+          </Link>
+        ) : (
+          retry &&
+          error.status !== 403 && (
+            <Button variant="outline" onClick={retry}>
+              Try again
+            </Button>
+          )
+        )}
+      </div>
+    </div>
+  )
+}
 
 export function Blogs({ status: initialStatus }: { status: string }) {
-  const { blogs } = useAdmin()
   const router = useRouter()
   const [query, setQuery] = useState("")
   const [category, setCategory] = useState("")
+  const normalizedStatus = initialStatus.toLowerCase()
   const [status, setStatus] = useState(
-    blogStatuses.includes(initialStatus as BlogStatus) ? initialStatus : ""
+    postStatuses.includes(normalizedStatus as PostStatus)
+      ? normalizedStatus
+      : ""
   )
   const [page, setPage] = useState(1)
-  const [preview, setPreview] = useState<Blog | null>(null)
-  const [remove, setRemove] = useState<Blog | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const [remove, setRemove] = useState<AdminPostCard | null>(null)
+  const [deleteError, setDeleteError] = useState("")
+  const [deleting, setDeleting] = useState(false)
+  const deletion = useRef(false)
   const [language, setLanguage] = useState<"en" | "bn">("en")
-  const filtered = blogs.filter(
-    (post) =>
-      (!category || post.category === category) &&
-      (!status || post.status === status) &&
-      [
-        post.en.title,
-        post.bn.title,
-        post.author,
-        ...post.en.tags,
-        ...post.bn.tags,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.trim().toLowerCase())
+  const list = useAdminBlogQuery(
+    adminPostsPath({ query, category, status, page }),
+    readAdminPosts,
+    query ? 200 : 0
   )
-  const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const currentPage = Math.min(page, pages)
-  const first = (currentPage - 1) * pageSize
+  const details = useAdminBlogQuery(
+    preview ? adminPostPath(preview) : null,
+    readAdminPost
+  )
+  const rows = list.data?.items ?? []
+  const total = list.data?.total ?? 0
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+  const first = (page - 1) * pageSize
+
+  async function confirmDelete() {
+    if (!remove || deletion.current) return
+    deletion.current = true
+    setDeleting(true)
+    setDeleteError("")
+    try {
+      await deleteAdminPost(remove.id)
+      setRemove(null)
+      toast.success("Article deleted")
+      if (rows.length === 1 && page > 1) setPage(page - 1)
+      else list.retry()
+    } catch (error) {
+      setDeleteError(
+        error instanceof AdminBlogError
+          ? error.message
+          : "The article could not be deleted."
+      )
+      if (error instanceof AdminBlogError && error.status === 404) list.retry()
+    } finally {
+      deletion.current = false
+      setDeleting(false)
+    }
+  }
 
   return (
     <div className="admin-stack">
@@ -108,6 +183,7 @@ export function Blogs({ status: initialStatus }: { status: string }) {
           <Input
             aria-label="Search articles"
             placeholder="Search articles…"
+            maxLength={200}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
@@ -124,8 +200,10 @@ export function Blogs({ status: initialStatus }: { status: string }) {
           }}
         >
           <option value="">All categories</option>
-          {blogCategories.map((value) => (
-            <option key={value}>{value}</option>
+          {categoryOptions.map(([key, label]) => (
+            <option key={key} value={key}>
+              {label.en}
+            </option>
           ))}
         </select>
         <select
@@ -137,13 +215,33 @@ export function Blogs({ status: initialStatus }: { status: string }) {
           }}
         >
           <option value="">All statuses</option>
-          {blogStatuses.map((value) => (
-            <option key={value}>{value}</option>
+          {postStatuses.map((value) => (
+            <option key={value} value={value}>
+              {statusLabel[value]}
+            </option>
           ))}
         </select>
       </div>
+      {list.data && (
+        <p role="status" aria-label="Status counts">
+          {postStatuses
+            .map(
+              (item) =>
+                statusLabel[item] + " " + list.data?.countsByStatus[item]
+            )
+            .join(" · ")}
+        </p>
+      )}
       <div className="admin-card">
-        {filtered.length ? (
+        {list.loading ? (
+          <p role="status" className="p-4">
+            Loading articles…
+          </p>
+        ) : list.error ? (
+          <div className="p-4">
+            <BlogFailure error={list.error} retry={list.retry} />
+          </div>
+        ) : rows.length ? (
           <>
             <div
               className="admin-table-scroll"
@@ -163,22 +261,26 @@ export function Blogs({ status: initialStatus }: { status: string }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.slice(first, first + pageSize).map((blog) => (
+                  {rows.map((blog) => (
                     <tr key={blog.id}>
                       <th scope="row">
                         <span className="admin-name">
-                          <BlogCover blog={blog} />
+                          <BlogCover image={blog.featuredImage} />
                           <span>
-                            {blog.en.title || "Untitled draft"}
-                            {blog.bn.title && (
-                              <small lang="bn">{blog.bn.title}</small>
+                            {blog.title.en || "Untitled draft"}
+                            {blog.title.bn && (
+                              <small lang="bn">{blog.title.bn}</small>
                             )}
                           </span>
                         </span>
                       </th>
-                      <td>{blog.category || "—"}</td>
-                      <td>{blog.author || "—"}</td>
-                      <td>{formatDate(blog.date)}</td>
+                      <td>
+                        {blog.categories
+                          .map((key) => categories[key].en)
+                          .join(", ") || "—"}
+                      </td>
+                      <td>{blog.author.en || blog.author.bn || "—"}</td>
+                      <td>{formatDate(blog.publishedAt ?? "")}</td>
                       <td>{statusBadge(blog.status)}</td>
                       <td>
                         <RowActions
@@ -189,7 +291,7 @@ export function Blogs({ status: initialStatus }: { status: string }) {
                               icon: Eye,
                               run: () => {
                                 setLanguage("en")
-                                setPreview(blog)
+                                setPreview(blog.id)
                               },
                             },
                             {
@@ -202,7 +304,10 @@ export function Blogs({ status: initialStatus }: { status: string }) {
                               name: "Delete",
                               icon: Trash2,
                               danger: true,
-                              run: () => setRemove(blog),
+                              run: () => {
+                                setDeleteError("")
+                                setRemove(blog)
+                              },
                             },
                           ]}
                         />
@@ -214,29 +319,28 @@ export function Blogs({ status: initialStatus }: { status: string }) {
             </div>
             <div className="admin-pagination">
               <span>
-                Showing {first + 1}–
-                {Math.min(first + pageSize, filtered.length)} of{" "}
-                {filtered.length}
+                Showing {first + 1}–{Math.min(first + pageSize, total)} of{" "}
+                {total}
               </span>
               <div className="admin-actions">
                 <Button
                   aria-label="Previous page"
                   variant="outline"
                   size="icon-sm"
-                  disabled={currentPage === 1}
-                  onClick={() => setPage(currentPage - 1)}
+                  disabled={page === 1}
+                  onClick={() => setPage(page - 1)}
                 >
                   <ArrowLeft size={15} />
                 </Button>
                 <span>
-                  {currentPage} / {pages}
+                  {page} / {pages}
                 </span>
                 <Button
                   aria-label="Next page"
                   variant="outline"
                   size="icon-sm"
-                  disabled={currentPage === pages}
-                  onClick={() => setPage(currentPage + 1)}
+                  disabled={page === pages}
+                  onClick={() => setPage(page + 1)}
                 >
                   <ArrowRight size={15} />
                 </Button>
@@ -261,67 +365,80 @@ export function Blogs({ status: initialStatus }: { status: string }) {
       <Modal
         wide
         title="Article preview"
-        description="Preview the selected language in the admin demo."
+        description="Preview the selected language."
         open={!!preview}
         onClose={() => setPreview(null)}
       >
         <LanguageTabs language={language} onChange={setLanguage} />
-        {preview && <ArticlePreview blog={preview} language={language} />}
+        {details.loading && <p role="status">Loading article…</p>}
+        {details.error && (
+          <BlogFailure error={details.error} retry={details.retry} />
+        )}
+        {details.data && (
+          <ArticlePreview blog={details.data.item} language={language} />
+        )}
       </Modal>
       <Confirm
         title="Delete article?"
-        description={`“${remove ? titleOf(remove) : ""}” and both translations will be removed from this demo.`}
+        description={
+          "“" +
+          (remove ? titleOf(remove) : "") +
+          "” and both translations will be permanently deleted."
+        }
         open={!!remove}
         onClose={() => setRemove(null)}
-        onConfirm={() => {
-          if (
-            remove &&
-            saveDemo(
-              (state) => ({
-                ...state,
-                blogs: state.blogs.filter((blog) => blog.id !== remove.id),
-              }),
-              "Article deleted"
-            )
-          )
-            setRemove(null)
-        }}
+        onConfirm={confirmDelete}
+        confirmLabel={deleting ? "Deleting…" : "Delete"}
+        pending={deleting}
+        error={deleteError}
       />
     </div>
   )
 }
 
-const metadata: Field[] = [
-  {
-    key: "category",
-    label: "Category",
-    type: "select",
-    options: blogCategories,
-  },
-  { key: "status", label: "Status", type: "select", options: blogStatuses },
-  { key: "author", label: "Author" },
-  { key: "date", label: "Publication date", type: "date" },
-]
 const translations: Field[] = [
   { key: "title", label: "Headline", wide: true },
   { key: "excerpt", label: "Excerpt", type: "textarea", wide: true },
   { key: "tags", label: "Tags", wide: true, placeholder: "AI, Research" },
+  { key: "author", label: "Author", wide: true },
 ]
-const blankLanguage: BlogTranslation = {
-  title: "",
-  excerpt: "",
-  tags: [],
-  content: [],
-}
-const blankBlog: Blog = {
-  id: "",
-  cover: "",
-  category: "",
-  author: "Brinto",
+type Draft = PostEdits & { slug: string; date: string }
+const emptyDraft: Draft = {
+  slug: "",
   date: "",
-  status: "Draft",
-  en: blankLanguage,
-  bn: blankLanguage,
+  title: { en: "", bn: "" },
+  excerpt: { en: "", bn: "" },
+  author: blogAuthor,
+  tags: { en: [], bn: [] },
+  categories: [],
+  featuredImage: null,
+  content: { en: [], bn: [] },
+}
+
+function draftFor(post: AdminPost | null): Draft {
+  if (!post) return emptyDraft
+  const {
+    slug,
+    publishedAt,
+    title,
+    excerpt,
+    author,
+    tags,
+    categories,
+    featuredImage,
+    content,
+  } = post
+  return {
+    slug,
+    date: publishedAt?.slice(0, 10) ?? "",
+    title,
+    excerpt,
+    author,
+    tags,
+    categories,
+    featuredImage,
+    content,
+  }
 }
 
 function LanguageTabs({
@@ -347,107 +464,175 @@ function LanguageTabs({
   )
 }
 
-const subscribeReady = () => () => {}
-
 export function Editor({ id }: { id?: string }) {
-  const ready = useSyncExternalStore(
-    subscribeReady,
-    () => true,
-    () => false
+  const details = useAdminBlogQuery(
+    id ? adminPostPath(id) : null,
+    readAdminPost
   )
-  return ready ? (
-    <BlogEditor id={id} />
-  ) : (
-    <p role="status">Loading article editor…</p>
-  )
-}
-
-function BlogEditor({ id }: { id?: string }) {
-  const { blogs, profile } = useAdmin()
-  const stored = id
-    ? blogs.find((blog) => blog.id === id)
-    : { ...blankBlog, author: profile.nickname || "Brinto" }
-  const router = useRouter()
-  const [draft, setDraft] = useState<Blog | null>(null)
-  const [language, setLanguage] = useState<"en" | "bn">("en")
-  const [preview, setPreview] = useState(false)
-  const blog = draft ?? stored
-  if (!blog)
+  if (!id) return <BlogEditor initial={null} />
+  if (details.loading) return <p role="status">Loading article editor…</p>
+  if (details.error)
     return (
-      <div className="admin-card">
-        <Empty
-          title="Article unavailable"
-          detail="This article may have been deleted or created in another browser."
-        />
-        <div className="admin-actions end">
-          <Link href="/admin/blogs" className={buttonVariants()}>
-            Back to blogs
-          </Link>
-        </div>
+      <div className="admin-card p-4">
+        <BlogFailure error={details.error} retry={details.retry} />
+        <Link href="/admin/blogs" className="admin-back mt-3">
+          Back to blogs
+        </Link>
       </div>
     )
+  return details.data ? (
+    <BlogEditor key={id} initial={details.data.item} reload={details.retry} />
+  ) : null
+}
+
+function useUnsavedWarning(dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) return
+    const unload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ""
+    }
+    const checkLink = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return
+      const link =
+        event.target instanceof Element ? event.target.closest("a[href]") : null
+      if (
+        !(link instanceof HTMLAnchorElement) ||
+        link.hasAttribute("download") ||
+        (link.target && link.target !== "_self")
+      )
+        return
+      const url = new URL(link.href)
+      if (
+        url.origin !== location.origin ||
+        (url.pathname === location.pathname && url.search === location.search)
+      )
+        return
+      if (!window.confirm("Leave without saving your Blog changes?")) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+    }
+    window.addEventListener("beforeunload", unload)
+    document.addEventListener("click", checkLink, true)
+    return () => {
+      window.removeEventListener("beforeunload", unload)
+      document.removeEventListener("click", checkLink, true)
+    }
+  }, [dirty])
+}
+
+function BlogEditor({
+  initial,
+  reload,
+}: {
+  initial: AdminPost | null
+  reload?: () => void
+}) {
+  const router = useRouter()
+  const [saved, setSaved] = useState(initial)
+  const [blog, setDraft] = useState(() => draftFor(initial))
+  const [language, setLanguage] = useState<"en" | "bn">("en")
+  const [preview, setPreview] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<AdminBlogError | null>(null)
+  const [progress, setProgress] = useState("")
+  const inFlight = useRef(false)
+  const uploads = useRef(new Set<string>())
+  useUnsavedWarning(
+    saving || JSON.stringify(blog) !== JSON.stringify(draftFor(saved))
+  )
+
   function updateTranslation(
     locale: "en" | "bn",
     update: (value: BlogTranslation) => BlogTranslation
   ) {
-    setDraft((previous) => {
-      const current = previous ?? blog
-      return current ? { ...current, [locale]: update(current[locale]) } : null
+    setDraft((current) => {
+      const translation = update({
+        title: current.title[locale],
+        excerpt: current.excerpt[locale],
+        tags: current.tags[locale],
+        content: current.content[locale],
+      })
+      return {
+        ...current,
+        title: { ...current.title, [locale]: translation.title },
+        excerpt: { ...current.excerpt, [locale]: translation.excerpt },
+        tags: { ...current.tags, [locale]: translation.tags },
+        content: { ...current.content, [locale]: translation.content },
+      }
     })
   }
 
-  function save(status: BlogStatus) {
-    if (!blog) return
-    if (status === "Published") {
-      if (!blog.author.trim() || !blog.category) {
-        toast.error("Choose a category and enter an author before publishing.")
-        return
-      }
-      const missing = (["en", "bn"] as const).find(
-        (key) => !publishableTranslation(blog[key])
-      )
-      if (missing) {
-        setLanguage(missing)
-        toast.error(
-          `Complete the ${missing === "en" ? "English" : "Bangla"} headline, excerpt, and article before publishing.`
-        )
-        return
-      }
+  async function save(status: PostStatus) {
+    if (inFlight.current) return
+    if (uploads.current.size) {
+      toast.error("Wait for the image upload to finish before saving.")
+      return
     }
-    const post: Blog = {
-      ...blog,
-      id: blog.id || crypto.randomUUID(),
-      status,
-      en: prepareTranslationForSave(blog.en),
-      bn: prepareTranslationForSave(blog.bn),
-      date: status === "Published" ? blog.date || today() : blog.date,
+    inFlight.current = true
+    setSaving(true)
+    setError(null)
+    setProgress("")
+    const { slug, date, ...rest } = blog
+    const cleanTags = (value: string[]) =>
+      value.map((tag) => tag.trim()).filter(Boolean)
+    const edits: PostEdits = {
+      ...rest,
+      tags: { en: cleanTags(rest.tags.en), bn: cleanTags(rest.tags.bn) },
     }
-    if (
-      saveDemo(
-        (state) => ({
-          ...state,
-          blogs: id
-            ? state.blogs.map((item) => (item.id === id ? post : item))
-            : [post, ...state.blogs],
-        }),
-        status === "Published"
-          ? "Article published in the demo"
-          : status === "Archived"
+    let current = saved
+    let completed = ""
+    try {
+      if (current?.status === "published" && status !== "published") {
+        current = await setAdminPostStatus(current.id, status)
+        setSaved(current)
+        completed =
+          "The article status changed. The remaining edits have not been confirmed."
+      }
+      current = await saveAdminPost(current?.id, slug, edits)
+      setSaved(current)
+      const newDate =
+        date && date !== current.publishedAt?.slice(0, 10) ? date : undefined
+      if (current.status !== status || (status === "published" && newDate)) {
+        completed =
+          "Article content was saved. The requested publication change did not complete."
+        current = await setAdminPostStatus(current.id, status, newDate)
+        setSaved(current)
+      }
+      toast.success(
+        status === "published"
+          ? "Article published"
+          : status === "archived"
             ? "Article archived"
-            : "Draft saved in this browser",
-        {
-          section: "blogs",
-          title:
-            status === "Published"
-              ? "Published an article"
-              : status === "Archived"
-                ? "Archived an article"
-                : "Saved an article draft",
-          detail: titleOf(post),
-        }
+            : "Draft saved"
       )
-    )
       router.push("/admin/blogs")
+    } catch (failure) {
+      const problem =
+        failure instanceof AdminBlogError ? failure : new AdminBlogError(0)
+      setError(problem)
+      setProgress(completed)
+      const field = Object.keys(problem.fields)[0]
+      const locale = field?.match(/\.(en|bn)(?:\.|$)/)?.[1]
+      if (locale === "en" || locale === "bn") setLanguage(locale)
+    } finally {
+      inFlight.current = false
+      setSaving(false)
+    }
+  }
+
+  function trackUpload(key: string, uploading: boolean) {
+    if (uploading) uploads.current.add(key)
+    else uploads.current.delete(key)
   }
 
   return (
@@ -456,27 +641,63 @@ function BlogEditor({ id }: { id?: string }) {
         <ArrowLeft size={16} /> Back to blogs
       </Link>
       <Heading
-        title={id ? "Edit blog post" : "Create blog post"}
+        title={saved ? "Edit blog post" : "Create blog post"}
         description="English and Bangla share one article and publication status."
       >
         <div className="admin-actions">
-          <Button variant="outline" onClick={() => setPreview(true)}>
+          <Button
+            variant="outline"
+            disabled={saving}
+            onClick={() => setPreview(true)}
+          >
             <Eye size={17} /> Preview
           </Button>
-          <Button variant="outline" onClick={() => save("Draft")}>
-            Save draft
+          <Button
+            variant="outline"
+            disabled={saving}
+            onClick={() => save("draft")}
+          >
+            {saved?.status === "archived" ? "Return to draft" : "Save draft"}
           </Button>
-          <Button onClick={() => save("Published")}>Publish</Button>
-          {(id || blog.status === "Archived") && (
-            <Button variant="outline" onClick={() => save("Archived")}>
-              {blog.status === "Archived"
+          <Button disabled={saving} onClick={() => save("published")}>
+            Publish
+          </Button>
+          {saved && (
+            <Button
+              variant="outline"
+              disabled={saving}
+              onClick={() => save("archived")}
+            >
+              {saved.status === "archived"
                 ? "Save as archived"
                 : "Archive article"}
             </Button>
           )}
         </div>
       </Heading>
-      <div className="admin-editor-grid">
+      {saving && <p role="status">Saving article…</p>}
+      {progress && <p role="status">{progress}</p>}
+      {error && (
+        <div className="admin-card p-4">
+          <BlogFailure error={error} />
+          {error.status === 409 && reload && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    "Reload the saved version and discard these edits?"
+                  )
+                )
+                  reload()
+              }}
+            >
+              Reload saved version
+            </Button>
+          )}
+        </div>
+      )}
+      <fieldset className="admin-editor-grid min-w-0" disabled={saving}>
         <section className="admin-card admin-form-card">
           <div className="admin-card-heading">
             <div>
@@ -486,23 +707,42 @@ function BlogEditor({ id }: { id?: string }) {
           </div>
           <LanguageTabs language={language} onChange={setLanguage} />
           {(["en", "bn"] as const).map((locale) => {
-            const { title, excerpt, tags } = blog[locale]
+            const translation = {
+              title: blog.title[locale],
+              excerpt: blog.excerpt[locale],
+              tags: blog.tags[locale],
+              content: blog.content[locale],
+            }
             return (
               <div key={locale} hidden={locale !== language}>
                 <div className="admin-language-content" lang={locale}>
                   <Fields
                     fields={translations}
-                    values={{ title, excerpt, tags: tags.join(",") }}
-                    onChange={(key, value) =>
-                      updateTranslation(locale, (current) => ({
-                        ...current,
-                        [key]: key === "tags" ? value.split(",") : value,
-                      }))
-                    }
+                    values={{
+                      title: translation.title,
+                      excerpt: translation.excerpt,
+                      tags: translation.tags.join(","),
+                      author: blog.author[locale],
+                    }}
+                    onChange={(key, value) => {
+                      if (key === "author")
+                        setDraft((current) => ({
+                          ...current,
+                          author: { ...current.author, [locale]: value },
+                        }))
+                      else
+                        updateTranslation(locale, (current) => ({
+                          ...current,
+                          [key]: key === "tags" ? value.split(",") : value,
+                        }))
+                    }}
                   />
                   <StructuredEditor
-                    translation={blog[locale]}
+                    translation={translation}
                     onChange={(update) => updateTranslation(locale, update)}
+                    onUploadingChange={(key, uploading) =>
+                      trackUpload(locale + ":" + key, uploading)
+                    }
                   />
                 </div>
               </div>
@@ -517,27 +757,113 @@ function BlogEditor({ id }: { id?: string }) {
             </div>
           </div>
           <div className="space-y-3">
-            {!blog.coverAsset &&
-              (blog.cover || blog.coverSprite !== undefined) && (
-                <BlogCover blog={blog} />
+            <label className="block">
+              Slug
+              <Input
+                value={blog.slug}
+                readOnly={!!saved}
+                maxLength={100}
+                placeholder="my-article"
+                onChange={(event) =>
+                  setDraft({ ...blog, slug: event.target.value })
+                }
+              />
+            </label>
+            <label className="block">
+              Publication date
+              <Input
+                type="date"
+                value={blog.date}
+                onChange={(event) =>
+                  setDraft({ ...blog, date: event.target.value })
+                }
+              />
+            </label>
+            <p>Status {statusBadge(saved?.status ?? "draft")}</p>
+            <fieldset className="space-y-2">
+              <legend>Categories (first is primary)</legend>
+              {blog.categories.map((key, index) => (
+                <div key={key} className="flex flex-wrap items-center gap-2">
+                  <span>
+                    {index + 1}. {categories[key].en}
+                  </span>
+                  {index > 0 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        setDraft({
+                          ...blog,
+                          categories: [
+                            key,
+                            ...blog.categories.filter((entry) => entry !== key),
+                          ],
+                        })
+                      }
+                    >
+                      Make primary
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setDraft({
+                        ...blog,
+                        categories: blog.categories.filter(
+                          (entry) => entry !== key
+                        ),
+                      })
+                    }
+                  >
+                    Remove
+                  </Button>
+                </div>
+              ))}
+              <select
+                aria-label="Add category"
+                value=""
+                onChange={(event) => {
+                  const key = event.target.value as Category
+                  if (key && !blog.categories.includes(key))
+                    setDraft({ ...blog, categories: [...blog.categories, key] })
+                }}
+              >
+                <option value="">Add category</option>
+                {categoryOptions
+                  .filter(([key]) => !blog.categories.includes(key))
+                  .map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label.en}
+                    </option>
+                  ))}
+              </select>
+            </fieldset>
+            {blog.featuredImage &&
+              (blog.featuredImage.kind === "sprite" ||
+                !blog.featuredImage.asset) && (
+                <BlogCover image={blog.featuredImage} />
               )}
             <label className="block">
               Cover sprite
               <select
                 className="ms-2"
-                value={blog.coverSprite ?? ""}
-                onChange={(event) => {
-                  const value = event.target.value
-                  setDraft((previous) => ({
-                    ...(previous ?? blog),
-                    cover: "",
-                    coverAsset: undefined,
-                    coverSprite:
-                      value === ""
-                        ? undefined
-                        : (Number(value) as Blog["coverSprite"]),
-                  }))
-                }}
+                value={
+                  blog.featuredImage?.kind === "sprite"
+                    ? blog.featuredImage.tile
+                    : ""
+                }
+                onChange={(event) =>
+                  setDraft({
+                    ...blog,
+                    featuredImage:
+                      event.target.value === ""
+                        ? null
+                        : { kind: "sprite", tile: Number(event.target.value) },
+                  })
+                }
               >
                 <option value="">No sprite</option>
                 {[0, 1, 2, 3, 4, 5].map((tile) => (
@@ -547,46 +873,87 @@ function BlogEditor({ id }: { id?: string }) {
                 ))}
               </select>
             </label>
-            {blog.cover && !blog.coverAsset && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() =>
-                  setDraft((previous) => ({ ...(previous ?? blog), cover: "" }))
-                }
-              >
-                Remove existing cover
-              </Button>
-            )}
+            {blog.featuredImage?.kind === "image" &&
+              !blog.featuredImage.asset && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setDraft({ ...blog, featuredImage: null })}
+                >
+                  Remove existing cover
+                </Button>
+              )}
             <AdminImageUploader
               purpose="blog-cover"
-              value={blog.coverAsset ?? null}
               label="Cover image"
-              onChange={(asset) =>
-                setDraft((previous) => ({
-                  ...(previous ?? blog),
-                  cover: asset?.imageUrl ?? "",
-                  coverSprite: undefined,
-                  coverAsset: asset ?? undefined,
+              onUploadingChange={(uploading) => trackUpload("cover", uploading)}
+              value={
+                blog.featuredImage?.kind === "image" && blog.featuredImage.asset
+                  ? {
+                      ...blog.featuredImage.asset,
+                      imageUrl: blog.featuredImage.src,
+                      width: blog.featuredImage.width,
+                      height: blog.featuredImage.height,
+                    }
+                  : null
+              }
+              onChange={(image) =>
+                setDraft((current) => ({
+                  ...current,
+                  featuredImage: image
+                    ? {
+                        kind: "image",
+                        src: image.imageUrl,
+                        width: image.width,
+                        height: image.height,
+                        alt:
+                          current.featuredImage?.kind === "image"
+                            ? current.featuredImage.alt
+                            : { en: "", bn: "" },
+                        asset: {
+                          assetId: image.assetId,
+                          mimeType: image.mimeType,
+                          fileSize: image.fileSize,
+                        },
+                      }
+                    : null,
                 }))
               }
             />
+            {blog.featuredImage?.kind === "image" &&
+              (["en", "bn"] as const).map((locale) => (
+                <label key={locale} className="block">
+                  {locale === "en" ? "English" : "Bangla"} cover alt text
+                  <Input
+                    value={
+                      blog.featuredImage?.kind === "image"
+                        ? blog.featuredImage.alt[locale]
+                        : ""
+                    }
+                    maxLength={500}
+                    onChange={(event) => {
+                      const value = event.target.value
+                      setDraft((current) =>
+                        current.featuredImage?.kind === "image"
+                          ? {
+                              ...current,
+                              featuredImage: {
+                                ...current.featuredImage,
+                                alt: {
+                                  ...current.featuredImage.alt,
+                                  [locale]: value,
+                                },
+                              },
+                            }
+                          : current
+                      )
+                    }}
+                  />
+                </label>
+              ))}
           </div>
-          <Fields
-            fields={metadata}
-            values={Object.fromEntries(
-              Object.entries(blog).filter(
-                (entry): entry is [string, string] =>
-                  typeof entry[1] === "string"
-              )
-            )}
-            onChange={(key, value) =>
-              setDraft((previous) => ({ ...(previous ?? blog), [key]: value }))
-            }
-          />
         </section>
-      </div>
+      </fieldset>
       <Modal
         wide
         title="Article preview"
@@ -595,34 +962,18 @@ function BlogEditor({ id }: { id?: string }) {
         onClose={() => setPreview(false)}
       >
         <LanguageTabs language={language} onChange={setLanguage} />
-        <ArticlePreview blog={blog} language={language} />
+        <ArticlePreview
+          blog={{ ...blog, status: saved?.status ?? "draft" }}
+          language={language}
+        />
       </Modal>
     </div>
   )
 }
 
-function prepareTranslationForSave(
-  translation: BlogTranslation
-): BlogTranslation {
-  const urls = new Set(
-    translation.content.flatMap((block) =>
-      block.kind === "image" ? [block.src] : []
-    )
-  )
-  return {
-    ...translation,
-    tags: [
-      ...new Set(translation.tags.map((tag) => tag.trim()).filter(Boolean)),
-    ],
-    imageAssets: translation.imageAssets?.filter((asset) =>
-      urls.has(asset.imageUrl)
-    ),
-  }
-}
-
-function BlogCover({ blog }: { blog: Blog }) {
-  const tile = blog.coverSprite
-  if (tile === undefined) return <Thumbnail src={blog.cover} />
+function BlogCover({ image }: { image: FeaturedImage | null }) {
+  if (image?.kind !== "sprite") return <Thumbnail src={image?.src} />
+  const tile = image.tile
   return (
     <span
       className="admin-thumbnail admin-blog-sprite"
@@ -640,10 +991,15 @@ function ArticlePreview({
   blog,
   language,
 }: {
-  blog: Blog
+  blog: Pick<
+    AdminPost,
+    "title" | "excerpt" | "content" | "categories" | "featuredImage" | "status"
+  >
   language: "en" | "bn"
 }) {
-  const { title, excerpt, content } = blog[language]
+  const title = blog.title[language]
+  const excerpt = blog.excerpt[language]
+  const content = blog.content[language]
   const blocks = content.filter(
     (block) =>
       block.kind !== "image" ||
@@ -654,12 +1010,12 @@ function ArticlePreview({
       className={`admin-article-preview ${blogBengali.variable}`}
       lang={language}
     >
-      {(blog.cover || blog.coverSprite !== undefined) && (
-        <BlogCover blog={blog} />
-      )}
+      {blog.featuredImage && <BlogCover image={blog.featuredImage} />}
       <div>
         {statusBadge(blog.status)}{" "}
-        {blog.category && <Badge>{blog.category}</Badge>}
+        {blog.categories[0] && (
+          <Badge>{categories[blog.categories[0]][language]}</Badge>
+        )}
       </div>
       <h2 className="admin-blog-preview-title">{title || "Untitled draft"}</h2>
       {excerpt && <p className="admin-excerpt">{excerpt}</p>}
