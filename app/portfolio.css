@@ -924,6 +924,10 @@ a.portfolio-button--outline:hover {
   gap: 0.35rem;
   margin: 1.1rem 0.15rem 0.58rem;
 }
+.project-category-without-image {
+  position: static;
+  display: inline-block;
+}
 .project-heading h3 {
   font-size: clamp(1.1rem, 1.66vw, 1.45rem);
 }
@@ -948,6 +952,16 @@ a.portfolio-button--outline:hover {
 }
 a.project-action:hover {
   background: #e3efff;
+}
+.project-custom-link {
+  display: inline-flex;
+  gap: 0.3rem;
+  width: auto;
+  height: auto;
+  min-height: 2rem;
+  padding: 0.25rem 0.45rem;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
 }
 .project-card > p {
   margin-inline: 0.15rem;

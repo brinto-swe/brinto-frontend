@@ -5,10 +5,12 @@ import { getReactions } from "../components/blog/reactions-api.ts"
 const id = "111111111111111111111111"
 const empty = {
   counts: { like: 0, love: 0, helpful: 0 },
+  total: 0,
   currentReaction: null,
 }
 const reacted = {
   counts: { like: 0, love: 1, helpful: 0 },
+  total: 1,
   currentReaction: "love",
 }
 const signal = () => new AbortController().signal
@@ -73,6 +75,13 @@ test("rejects invalid article IDs, API failures, and malformed reaction data", a
       counts: { ...empty.counts, helpful: -1 },
       currentReaction: null,
     })
+  )
+  await assert.rejects(
+    getReactions(id, { method: "GET" }, signal()),
+    /Invalid reactions response/
+  )
+  mock.mock.mockImplementation(async () =>
+    Response.json({ ...reacted, total: 2 })
   )
   await assert.rejects(
     getReactions(id, { method: "GET" }, signal()),

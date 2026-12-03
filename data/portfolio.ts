@@ -252,7 +252,6 @@ export const certifications: Certification[] = [
 ]
 
 export const statistics = [
-  { value: projects.length, label: "Featured projects" },
   { value: researchAreas.length, label: "Research areas" },
   { value: education.length, label: "Education entries" },
 ]

@@ -2,6 +2,7 @@ export const reactionTypes = ["like", "love", "helpful"] as const
 export type ReactionType = (typeof reactionTypes)[number]
 export type Reactions = {
   counts: Record<ReactionType, number>
+  total: number
   currentReaction: ReactionType | null
 }
 
@@ -49,6 +50,9 @@ export async function getReactions(
       (type) =>
         Number.isSafeInteger(result.counts?.[type]) && result.counts[type] >= 0
     ) ||
+    !Number.isSafeInteger(result.total) ||
+    result.total !==
+      result.counts.like + result.counts.love + result.counts.helpful ||
     (result.currentReaction !== null &&
       !reactionTypes.includes(result.currentReaction))
   ) {

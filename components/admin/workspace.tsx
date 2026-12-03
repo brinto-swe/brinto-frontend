@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { type Section } from "./routes"
 import { Blogs, Editor } from "./blogs"
 import { CollectionManager } from "./collections"
+import { Projects } from "./projects"
 import { Documents, Messages, ProfileSettingsForm } from "./settings"
 
 const Dashboard = dynamic(
@@ -41,6 +42,8 @@ export function Workspace({
       return <Editor id={id} />
     case "blogs":
       return <Blogs status={status} />
+    case "projects":
+      return <Projects find={find} create={create} />
     case "messages":
       return <Messages find={find} />
     case "resume":

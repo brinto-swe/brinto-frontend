@@ -34,6 +34,8 @@ import { adminHref, routes } from "./routes"
 import { saveDemo, useAdmin } from "./store"
 import { adminPostsPath, readAdminPosts } from "./admin-blog-api"
 import { useAdminBlogQuery } from "./use-admin-blog-query"
+import { projectListPath, readProjectList } from "@/data/projects-api"
+import { useProjectQuery } from "@/hooks/use-project-query"
 import { Button, Confirm, Empty, Modal, safeUrl } from "./ui"
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -60,6 +62,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       ? adminPostsPath({ query, limit: 5 })
       : null,
     readAdminPosts,
+    200
+  )
+
+  const projectSearch = useProjectQuery(
+    dialog === "search" && query.trim() ? projectListPath(query) : null,
+    readProjectList,
     200
   )
 
@@ -100,14 +108,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       href: adminHref(segment),
       category: "Page",
     })),
-    ...Object.entries(records).flatMap(([section, collection]) =>
-      collection.map((record) => ({
-        label: record.values.title,
-        href: `/admin/${section}?find=${encodeURIComponent(record.values.title)}`,
-        category:
-          routes.find((route) => route.segment === section)?.label ?? "Content",
-      }))
-    ),
+    ...Object.entries(records)
+      .filter(([section]) => section !== "projects")
+      .flatMap(([section, collection]) =>
+        collection.map((record) => ({
+          label: record.values.title,
+          href: `/admin/${section}?find=${encodeURIComponent(record.values.title)}`,
+          category:
+            routes.find((route) => route.segment === section)?.label ??
+            "Content",
+        }))
+      ),
     ...messages.map((message) => ({
       label: message.subject,
       href: `/admin/messages?find=${encodeURIComponent(message.subject)}`,
@@ -133,6 +144,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       label: post.title.en || post.title.bn || "Untitled article",
       href: `/admin/blogs/${post.id}/edit`,
       category: "Blog",
+    })),
+    ...(projectSearch.data?.items ?? []).map((project) => ({
+      label: project.title || "Untitled project",
+      href: `/admin/projects?find=${encodeURIComponent(project.title)}`,
+      category: "Project",
     })),
   ].slice(0, 10)
   const avatar = (
@@ -322,7 +338,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <footer className="admin-footer">
           <span>Brinto.dev workspace</span>
           <span>
-            Blogs saved to the server · Other modules use browser storage
+            Blogs and projects saved to the server · Other modules use browser
+            storage
           </span>
         </footer>
       </div>
@@ -342,6 +359,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="admin-list">
           {blogSearch.loading && <p role="status">Searching blogs…</p>}
           {blogSearch.error && <p role="status">Blog results unavailable.</p>}
+          {projectSearch.loading && <p role="status">Searching projects…</p>}
+          {projectSearch.error && (
+            <p role="status">Project results unavailable.</p>
+          )}
           {matches.length ? (
             matches.map(({ label, href, category }) => (
               <Link
@@ -353,7 +374,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 <small>{category}</small>
               </Link>
             ))
-          ) : !blogSearch.loading && !blogSearch.error ? (
+          ) : !blogSearch.loading &&
+            !blogSearch.error &&
+            !projectSearch.loading &&
+            !projectSearch.error ? (
             <Empty />
           ) : null}
         </div>

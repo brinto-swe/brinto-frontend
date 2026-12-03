@@ -35,6 +35,8 @@ import { adminHref, routes } from "./routes"
 import { useAdmin } from "./store"
 import { adminPostsPath, readAdminPosts } from "./admin-blog-api"
 import { useAdminBlogQuery } from "./use-admin-blog-query"
+import { projectListPath, readProjectList } from "@/data/projects-api"
+import { useProjectQuery } from "@/hooks/use-project-query"
 import { Heading } from "./ui"
 
 const number = new Intl.NumberFormat("en")
@@ -73,6 +75,10 @@ export function Dashboard() {
   const [period, setPeriod] = useState(6)
   const data = useAdmin()
   const blogs = useAdminBlogQuery(adminPostsPath({ limit: 1 }), readAdminPosts)
+  const projects = useProjectQuery(
+    projectListPath("", "", "", 1, 1),
+    readProjectList
+  )
   const months = analytics.slice(-period)
   const visitors = months.reduce((sum, month) => sum + month.visitors, 0)
   const views = months.reduce((sum, month) => sum + month.views, 0)
@@ -95,8 +101,10 @@ export function Dashboard() {
     },
     {
       title: "Total projects",
-      value: data.records.projects.length,
-      detail: "Portfolio projects",
+      value: projects.data?.total,
+      detail: projects.error
+        ? "Project count unavailable"
+        : "Portfolio projects",
       icon: FolderKanban,
       color: "purple",
       href: "/admin/projects",

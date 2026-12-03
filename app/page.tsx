@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 import { Footer } from "@/components/layout/footer"
 import { Navbar } from "@/components/layout/navbar"
 import { AboutSection } from "@/components/sections/about-section"
@@ -9,6 +10,8 @@ import { HeroSection } from "@/components/sections/hero-section"
 import { ProjectsSection } from "@/components/sections/projects-section"
 import { SkillsSection } from "@/components/sections/skills-section"
 import { PortfolioMotion } from "@/components/shared/portfolio-motion"
+import { readPublicProjects, type ProjectPage } from "@/data/projects-api"
+import { backendOrigin } from "@/lib/backend-origin"
 import "./portfolio.css"
 
 export const metadata: Metadata = {
@@ -17,7 +20,30 @@ export const metadata: Metadata = {
     "Portfolio of K M Mozaddedul Islam (Brinto), a software engineer, AI researcher, and full-stack developer.",
 }
 
+export const dynamic = "force-dynamic"
+
+async function initialProjects() {
+  try {
+    return await readPublicProjects("", 1, backendOrigin())
+  } catch {
+    return null
+  }
+}
+
+async function ProjectsMetric({ data }: { data: Promise<ProjectPage | null> }) {
+  return <HeroSection featuredProjects={(await data)?.featuredTotal} />
+}
+
+async function PublishedProjects({
+  data,
+}: {
+  data: Promise<ProjectPage | null>
+}) {
+  return <ProjectsSection initialPage={await data} />
+}
+
 export default function Page() {
+  const projects = initialProjects()
   return (
     <div className="portfolio">
       <a className="skip-link" href="#main-content">
@@ -25,11 +51,17 @@ export default function Page() {
       </a>
       <Navbar />
       <main id="main-content" tabIndex={-1}>
-        <HeroSection />
+        <Suspense fallback={<HeroSection />}>
+          <ProjectsMetric data={projects} />
+        </Suspense>
         <AboutSection />
         <EducationSection />
         <SkillsSection />
-        <ProjectsSection />
+        <Suspense
+          fallback={<ProjectsSection initialPage={null} initialLoading />}
+        >
+          <PublishedProjects data={projects} />
+        </Suspense>
         <CertificationsSection />
         <ContactSection />
       </main>

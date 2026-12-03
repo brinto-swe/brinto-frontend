@@ -10,7 +10,11 @@ import {
 import { SocialLinks, Wave } from "@/components/shared/portfolio-ui"
 import { portraits, profile, researchAreas, statistics } from "@/data/portfolio"
 
-export function HeroSection() {
+export function HeroSection({
+  featuredProjects,
+}: {
+  featuredProjects?: number
+}) {
   return (
     <section id="home" className="portfolio-hero" aria-labelledby="hero-title">
       <div className="portfolio-container hero-grid">
@@ -80,7 +84,12 @@ export function HeroSection() {
           </div>
           <SocialLinks />
           <dl className="hero-stats">
-            {statistics.map(({ value, label }) => (
+            {[
+              ...(featuredProjects === undefined
+                ? []
+                : [{ value: featuredProjects, label: "Featured projects" }]),
+              ...statistics,
+            ].map(({ value, label }) => (
               <div key={label}>
                 <dt>{label}</dt>
                 <dd>{value}</dd>

@@ -11,18 +11,12 @@ import {
   Plus,
   Search,
   Server,
-  Star,
   Terminal,
   Trash2,
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
-import {
-  formatDate,
-  projectCategories,
-  type Collection,
-  type RecordData,
-} from "./data"
+import { formatDate, type Collection, type RecordData } from "./data"
 import { saveDemo, useAdmin } from "./store"
 import {
   Badge,
@@ -46,8 +40,10 @@ const icons = {
   Brain,
   Terminal,
 }
+type DemoCollection = Exclude<Collection, "projects">
+
 const configs: Record<
-  Collection,
+  DemoCollection,
   {
     title: string
     singular: string
@@ -56,44 +52,6 @@ const configs: Record<
     fields: Field[]
   }
 > = {
-  projects: {
-    title: "Projects",
-    singular: "project",
-    description:
-      "Curate your portfolio projects and choose which work to feature.",
-    empty: {},
-    fields: [
-      { key: "title", label: "Project title", required: true },
-      {
-        key: "category",
-        label: "Category",
-        type: "select",
-        options: projectCategories,
-        required: true,
-      },
-      { key: "image", label: "Thumbnail URL", placeholder: "https://…" },
-      {
-        key: "stack",
-        label: "Technology stack",
-        placeholder: "Next.js, Node.js, MongoDB",
-      },
-      { key: "github", label: "GitHub URL", type: "url" },
-      { key: "demo", label: "Live demo URL", type: "url" },
-      {
-        key: "description",
-        label: "Description",
-        type: "textarea",
-        wide: true,
-        required: true,
-      },
-      {
-        key: "featured",
-        label: "Featured project",
-        type: "switch",
-        wide: true,
-      },
-    ],
-  },
   education: {
     title: "Education",
     singular: "education entry",
@@ -171,7 +129,7 @@ export function CollectionManager({
   find,
   create,
 }: {
-  collection: Collection
+  collection: DemoCollection
   find: string
   create: boolean
 }) {
@@ -280,22 +238,18 @@ export function CollectionManager({
                     {collection === "education" ? "Institution" : "Name"}
                   </th>
                   <th scope="col">
-                    {collection === "projects"
-                      ? "Category"
-                      : collection === "education"
-                        ? "Degree"
-                        : collection === "skills"
-                          ? "Display order"
-                          : "Issuer"}
+                    {collection === "education"
+                      ? "Degree"
+                      : collection === "skills"
+                        ? "Display order"
+                        : "Issuer"}
                   </th>
                   <th scope="col">
-                    {collection === "projects"
-                      ? "Tech stack"
-                      : collection === "education"
-                        ? "Dates"
-                        : collection === "skills"
-                          ? "Icon"
-                          : "Issue date"}
+                    {collection === "education"
+                      ? "Dates"
+                      : collection === "skills"
+                        ? "Icon"
+                        : "Issue date"}
                   </th>
                   <th scope="col">Status</th>
                   <th scope="col">Actions</th>
@@ -310,8 +264,7 @@ export function CollectionManager({
                     <tr key={record.id}>
                       <th scope="row">
                         <span className="admin-name">
-                          {(collection === "projects" ||
-                            collection === "certifications") && (
+                          {collection === "certifications" && (
                             <Thumbnail src={v.image} />
                           )}
                           {collection === "skills" && (
@@ -323,36 +276,23 @@ export function CollectionManager({
                         </span>
                       </th>
                       <td>
-                        {collection === "projects"
-                          ? v.category
-                          : collection === "education"
-                            ? v.degree
-                            : collection === "skills"
-                              ? v.order
-                              : v.issuer}
+                        {collection === "education"
+                          ? v.degree
+                          : collection === "skills"
+                            ? v.order
+                            : v.issuer}
                       </td>
                       <td>
-                        {collection === "projects"
-                          ? v.stack || "—"
-                          : collection === "education"
-                            ? [
-                                v.start,
-                                v.current === "true" ? "Present" : v.end,
-                              ]
-                                .filter(Boolean)
-                                .join(" – ") || "—"
-                            : collection === "skills"
-                              ? v.icon
-                              : formatDate(v.date)}
+                        {collection === "education"
+                          ? [v.start, v.current === "true" ? "Present" : v.end]
+                              .filter(Boolean)
+                              .join(" – ") || "—"
+                          : collection === "skills"
+                            ? v.icon
+                            : formatDate(v.date)}
                       </td>
                       <td>
-                        {collection === "projects" ? (
-                          <Badge
-                            tone={v.featured === "true" ? "blue" : "neutral"}
-                          >
-                            {v.featured === "true" ? "Featured" : "Standard"}
-                          </Badge>
-                        ) : collection === "education" ? (
+                        {collection === "education" ? (
                           <Badge
                             tone={v.current === "true" ? "green" : "neutral"}
                           >
@@ -384,44 +324,6 @@ export function CollectionManager({
                               icon: Pencil,
                               run: () => setEditor(record),
                             },
-                            ...(collection === "projects"
-                              ? [
-                                  {
-                                    name:
-                                      v.featured === "true"
-                                        ? "Unfeature"
-                                        : "Feature",
-                                    icon: Star,
-                                    run: () =>
-                                      saveDemo(
-                                        (data) => ({
-                                          ...data,
-                                          records: {
-                                            ...data.records,
-                                            projects: data.records.projects.map(
-                                              (item) =>
-                                                item.id === record.id
-                                                  ? {
-                                                      ...item,
-                                                      values: {
-                                                        ...item.values,
-                                                        featured: String(
-                                                          item.values
-                                                            .featured !== "true"
-                                                        ),
-                                                      },
-                                                    }
-                                                  : item
-                                            ),
-                                          },
-                                        }),
-                                        v.featured === "true"
-                                          ? "Project unfeatured"
-                                          : "Project featured"
-                                      ),
-                                  },
-                                ]
-                              : []),
                             {
                               name: "Delete",
                               icon: Trash2,

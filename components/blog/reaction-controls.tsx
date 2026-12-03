@@ -160,7 +160,7 @@ export function ReactionControls({
             <p role="status">
               {pending ? copy.pending : message && copy[message]}
             </p>
-          ) : reactionTypes.every((type) => data.counts[type] === 0) ? (
+          ) : data.total === 0 ? (
             <p>{copy.empty}</p>
           ) : null}
         </>
