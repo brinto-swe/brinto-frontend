@@ -14,8 +14,20 @@ import { ExperienceSection } from "@/components/sections/experience-section"
 import { readPublicExperience } from "@/data/experience-api"
 import { HeroSection } from "@/components/sections/hero-section"
 import { ProjectsSection } from "@/components/sections/projects-section"
+import { ScientificArticlesSection } from "@/components/sections/scientific-articles-section"
+import { readInitialScientificArticles } from "@/data/scientific-articles-api"
 import { SkillsSection } from "@/components/sections/skills-section"
 import { PortfolioMotion } from "@/components/shared/portfolio-motion"
+import {
+  publicCertificationListPath,
+  readPublicCertificationList,
+  type PublicCertificatePage,
+} from "@/data/certifications-api"
+import {
+  publicDocumentsPath,
+  readPublicDocuments,
+  type PublicDocuments,
+} from "@/data/documents-api"
 import { readPublicEducation } from "@/data/education-api"
 import { readPublicProjects, type ProjectPage } from "@/data/projects-api"
 import { backendOrigin } from "@/lib/backend-origin"
@@ -39,14 +51,20 @@ async function initialProjects() {
 
 async function ProjectsMetric({
   data,
+  educationCount,
+  documents,
   savedProfile,
 }: {
   data: Promise<ProjectPage | null>
+  educationCount?: number
+  documents: PublicDocuments | null
   savedProfile: PublicProfile | null
 }) {
   return (
     <HeroSection
       featuredProjects={(await data)?.featuredTotal}
+      educationCount={educationCount}
+      documents={documents}
       savedProfile={savedProfile}
     />
   )
@@ -60,40 +78,90 @@ async function PublishedProjects({
   return <ProjectsSection initialPage={await data} />
 }
 
+async function PublishedCertifications({
+  data,
+}: {
+  data: Promise<PublicCertificatePage | null>
+}) {
+  return <CertificationsSection initialPage={await data} />
+}
+
 export default async function Page() {
   const projects = initialProjects()
+  const scientificRequest = readInitialScientificArticles(backendOrigin())
   const experienceRequest = readPublicExperience(backendOrigin())
   const profileRequest = readPublicProfile(backendOrigin())
+  const certifications = readPublicCertificationList(
+    new URL(publicCertificationListPath(), backendOrigin()).href,
+    AbortSignal.timeout(2500)
+  ).catch(() => null)
+  const documentsRequest = readPublicDocuments(
+    new URL(publicDocumentsPath, backendOrigin()).href,
+    AbortSignal.timeout(2500)
+  ).catch(() => null)
   const education = await readPublicEducation(
     backendOrigin(),
     AbortSignal.timeout(2500)
   ).catch(() => null)
-  const savedProfile = await profileRequest
+  const [documents, savedProfile] = await Promise.all([
+    documentsRequest,
+    profileRequest,
+  ])
   const experience = await experienceRequest
+  const scientific = await scientificRequest
+  const showScientificArticles = !!scientific?.items.length
   const showExperience = !!experience?.length
   return (
     <div className="portfolio">
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <Navbar showExperience={showExperience} />
+      <Navbar
+        showExperience={showExperience}
+        showScientificArticles={showScientificArticles}
+      />
       <main id="main-content" tabIndex={-1}>
-        <Suspense fallback={<HeroSection savedProfile={savedProfile} />}>
-          <ProjectsMetric data={projects} savedProfile={savedProfile} />
+        <Suspense
+          fallback={
+            <HeroSection
+              educationCount={education?.length}
+              documents={documents}
+              savedProfile={savedProfile}
+            />
+          }
+        >
+          <ProjectsMetric
+            data={projects}
+            educationCount={education?.length}
+            documents={documents}
+            savedProfile={savedProfile}
+          />
         </Suspense>
         <AboutSection savedProfile={savedProfile} />
         <EducationSection records={education} />
         {experience?.length ? <ExperienceSection records={experience} /> : null}
         <SkillsSection />
+        {scientific?.items.length ? (
+          <ScientificArticlesSection initialPage={scientific} />
+        ) : null}
         <Suspense
           fallback={<ProjectsSection initialPage={null} initialLoading />}
         >
           <PublishedProjects data={projects} />
         </Suspense>
-        <CertificationsSection />
-        <ContactSection savedProfile={savedProfile} />
+        <Suspense
+          fallback={<CertificationsSection initialPage={null} initialLoading />}
+        >
+          <PublishedCertifications data={certifications} />
+        </Suspense>
+        <ContactSection documents={documents} savedProfile={savedProfile} />
       </main>
-      <Footer savedProfile={savedProfile} showExperience={showExperience} />
+      <Footer
+        documents={documents}
+        savedProfile={savedProfile}
+        showExperience={showExperience}
+        showScientificArticles={showScientificArticles}
+      />
       <PortfolioMotion />
     </div>
   )

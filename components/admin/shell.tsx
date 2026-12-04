@@ -35,6 +35,11 @@ import { saveDemo, useAdmin } from "./store"
 import { adminPostsPath, readAdminPosts } from "./admin-blog-api"
 import { useAdminBlogQuery } from "./use-admin-blog-query"
 import { projectListPath, readProjectList } from "@/data/projects-api"
+import {
+  certificationListPath,
+  readCertificationList,
+} from "@/data/certifications-api"
+import { ownerDocumentsPath, readOwnerDocuments } from "@/data/documents-api"
 import { useProjectQuery } from "@/hooks/use-project-query"
 import { messageListPath, readMessages } from "@/data/profile-contact-api"
 import {
@@ -46,7 +51,7 @@ import { Button, Confirm, Empty, Modal } from "./ui"
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { documents, records, activities, unreadActivities } = useAdmin()
+  const { records, activities, unreadActivities } = useAdmin()
   const portfolio = useInboxAndProfileQueries()
   const profile = portfolio.profile.data
   const [collapsed, setCollapsed] = useState(false)
@@ -69,6 +74,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     dialog === "search" && query.trim() ? projectListPath(query) : null,
     readProjectList,
     200
+  )
+
+  const certificationSearch = useProjectQuery(
+    dialog === "search" && query.trim() ? certificationListPath(query) : null,
+    readCertificationList,
+    200
+  )
+
+  const documentSearch = useProjectQuery(
+    dialog === "search" && query.trim() ? ownerDocumentsPath : null,
+    readOwnerDocuments
   )
 
   function openLogout() {
@@ -131,7 +147,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       href: `/admin/messages?find=${encodeURIComponent(message.subject)}`,
       category: "Message",
     })),
-    ...Object.values(documents).flatMap((document) =>
+    ...Object.values(documentSearch.data ?? {}).flatMap((document) =>
       document
         ? [
             {
@@ -156,6 +172,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       label: project.title || "Untitled project",
       href: `/admin/projects?find=${encodeURIComponent(project.title)}`,
       category: "Project",
+    })),
+    ...(certificationSearch.data?.items ?? []).map((certificate) => ({
+      label: certificate.title,
+      href: `/admin/certifications?find=${encodeURIComponent(certificate.title)}`,
+      category: "Certificate",
     })),
   ].slice(0, 10)
   const avatar = (
@@ -372,6 +393,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           {projectSearch.error && (
             <p role="status">Project results unavailable.</p>
           )}
+          {certificationSearch.loading && (
+            <p role="status">Searching certificates…</p>
+          )}
+          {certificationSearch.error && (
+            <p role="status">Certificate results unavailable.</p>
+          )}
           {matches.length ? (
             matches.map(({ label, href, category }) => (
               <Link
@@ -386,7 +413,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           ) : !blogSearch.loading &&
             !blogSearch.error &&
             !projectSearch.loading &&
-            !projectSearch.error ? (
+            !projectSearch.error &&
+            !certificationSearch.loading &&
+            !certificationSearch.error ? (
             <Empty />
           ) : null}
         </div>

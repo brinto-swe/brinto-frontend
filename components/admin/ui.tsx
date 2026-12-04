@@ -148,6 +148,7 @@ export function Confirm({
   onClose,
   onConfirm,
   confirmLabel = "Delete",
+  confirmVariant = "destructive",
   pending = false,
   error,
 }: {
@@ -157,6 +158,7 @@ export function Confirm({
   onClose: () => void
   onConfirm: () => void
   confirmLabel?: string
+  confirmVariant?: "default" | "destructive"
   pending?: boolean
   error?: string
 }) {
@@ -170,12 +172,20 @@ export function Confirm({
       <AlertDialogContent className="admin-surface admin-modal">
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
-        {error && <p className="admin-delete" role="alert">{error}</p>}
+        {error && (
+          <p className="admin-delete" role="alert">
+            {error}
+          </p>
+        )}
         <div className="admin-actions end">
           <Button variant="outline" onClick={onClose} disabled={pending}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={onConfirm} disabled={pending}>
+          <Button
+            variant={confirmVariant}
+            onClick={onConfirm}
+            disabled={pending}
+          >
             {confirmLabel}
           </Button>
         </div>

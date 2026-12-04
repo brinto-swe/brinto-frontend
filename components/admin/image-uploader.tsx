@@ -9,6 +9,7 @@ type ImageMimeType = (typeof mimeTypes)[number]
 
 export type ImageUploadPurpose =
   | "profile"
+  | "scientific-article-cover"
   | "whatsapp-qr"
   | "wechat-qr"
   | "project"

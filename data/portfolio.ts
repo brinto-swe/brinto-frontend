@@ -6,8 +6,6 @@ export const profile = {
   location: "Yangzhou, China",
   openTo: "Junior / entry-level full-stack developer roles",
   email: undefined as string | undefined,
-  resumeUrl: undefined as string | undefined,
-  cvUrl: undefined as string | undefined,
 }
 
 export const portraits = [
@@ -62,30 +60,6 @@ export const aboutFeatures = [
       "Growing as a developer and contributing to products that solve useful problems.",
   },
 ] as const
-
-type Education = {
-  degree: string
-  institution: string
-  current?: boolean
-  description?: string
-  duration?: string
-  logoUrl?: string
-}
-
-export const education: readonly Education[] = [
-  {
-    degree: "Master of Engineering",
-    institution: "Yangzhou University",
-    current: true,
-    description:
-      "Research in artificial intelligence, neuro-symbolic AI, and agricultural computer vision.",
-  },
-  {
-    degree: "Bachelor of Engineering in Software Engineering",
-    institution: "Yangzhou University",
-    current: false,
-  },
-]
 
 export const skillGroups = [
   {
@@ -181,62 +155,6 @@ export const projects: Project[] = [
   },
 ]
 
-type Certification = {
-  title: string
-  issuer: string
-  logo: "aws" | "google" | "docker" | "meta" | "microsoft" | "django"
-  issueDate?: { label: string; value: string }
-  verificationUrl?: string
-  verified: boolean
-  demo: boolean
-}
-
-export const certifications: Certification[] = [
-  {
-    title: "AWS Cloud Practitioner Essentials",
-    issuer: "Amazon Web Services",
-    logo: "aws",
-    verified: false,
-    demo: true,
-  },
-  {
-    title: "Google Data Analytics Professional Certificate",
-    issuer: "Google Career Certificates",
-    logo: "google",
-    verified: false,
-    demo: true,
-  },
-  {
-    title: "Docker Essentials",
-    issuer: "Docker",
-    logo: "docker",
-    verified: false,
-    demo: true,
-  },
-  {
-    title: "Meta Front-End Developer",
-    issuer: "Meta",
-    logo: "meta",
-    verified: false,
-    demo: true,
-  },
-  {
-    title: "Azure Fundamentals",
-    issuer: "Microsoft Learn",
-    logo: "microsoft",
-    verified: false,
-    demo: true,
-  },
-  {
-    title: "Django Web Development with Python",
-    issuer: "Udemy",
-    logo: "django",
-    verified: false,
-    demo: true,
-  },
-]
-
 export const statistics = [
   { value: researchAreas.length, label: "Research areas" },
-  { value: education.length, label: "Education entries" },
 ]

@@ -1,21 +1,17 @@
 "use client"
 
-import Image from "next/image"
 import { useState } from "react"
 import {
   HiOutlineAcademicCap,
-  HiOutlineArrowTopRightOnSquare,
   HiOutlineCodeBracket,
   HiOutlineCpuChip,
   HiOutlineRectangleStack,
 } from "react-icons/hi2"
 import { SectionHeading, Wave } from "@/components/shared/portfolio-ui"
-import { TechnologyIcon } from "@/components/shared/technology-icon"
+import { ProjectCard } from "./project-card"
 import {
   projectTypes,
   readPublicProjects,
-  safeProjectLink,
-  type ProjectImage,
   type ProjectPage,
   type ProjectType,
 } from "@/data/projects-api"
@@ -32,50 +28,6 @@ const categories = Object.keys(projectTypes) as ProjectType[]
 function readPage(key: string, signal: AbortSignal) {
   const [category, page] = key.split(":")
   return readPublicProjects(category, Number(page), "", signal)
-}
-
-function ProjectCover({
-  image: { src, width, height, crop, alt },
-}: {
-  image: ProjectImage
-}) {
-  return (
-    <div
-      className="project-image-clip"
-      style={{
-        aspectRatio: crop
-          ? crop.width + " / " + crop.height
-          : width + " / " + height,
-      }}
-    >
-      <Image
-        src={src}
-        width={width}
-        height={height}
-        alt={alt}
-        unoptimized={src.startsWith("https://")}
-        sizes={
-          crop
-            ? "1360px"
-            : "(max-width: 680px) 92vw, (max-width: 900px) 45vw, 31vw"
-        }
-        style={
-          crop
-            ? {
-                width: (100 * width) / crop.width + "%",
-                left: (-100 * crop.x) / crop.width + "%",
-                top: (-100 * crop.y) / crop.height + "%",
-                transformOrigin:
-                  (100 * (crop.x + crop.width / 2)) / width +
-                  "% " +
-                  (100 * (crop.y + crop.height / 2)) / height +
-                  "%",
-              }
-            : { width: "100%", left: 0, top: 0 }
-        }
-      />
-    </div>
-  )
 }
 
 export function ProjectsSection({
@@ -163,71 +115,9 @@ export function ProjectsSection({
           <p className="text-center">No published projects in this category.</p>
         ) : null}
         <div className="projects-grid" key={selected + page}>
-          {visibleProjects.map(
-            ({
-              slug,
-              title,
-              categories,
-              description,
-              shortDescription,
-              technologies,
-              image,
-              links,
-            }) => (
-              <article key={slug} className="portfolio-card project-card">
-                <div className="project-image">
-                  {image && <ProjectCover image={image} />}
-                  {categories[0] && (
-                    <span
-                      className={
-                        image
-                          ? "project-category"
-                          : "project-category project-category-without-image"
-                      }
-                    >
-                      {projectTypes[categories[0]]}
-                    </span>
-                  )}
-                </div>
-                <div className="project-heading">
-                  <h3>{title}</h3>
-                </div>
-                <p>{shortDescription}</p>
-                <ul className="project-stack" aria-label="Technology stack">
-                  {technologies.map((item) => (
-                    <li key={item}>
-                      <TechnologyIcon name={item} />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-                {description && description !== shortDescription && (
-                  <details>
-                    <summary>Project details</summary>
-                    <p className="whitespace-pre-line">{description}</p>
-                  </details>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {links
-                    .filter(
-                      (link) => link.label.trim() && safeProjectLink(link.url)
-                    )
-                    .map(({ label, url }, index) => (
-                      <a
-                        key={index}
-                        className="project-action project-custom-link"
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {label}{" "}
-                        <HiOutlineArrowTopRightOnSquare aria-hidden="true" />
-                      </a>
-                    ))}
-                </div>
-              </article>
-            )
-          )}
+          {visibleProjects.map((project) => (
+            <ProjectCard key={project.slug} project={project} />
+          ))}
         </div>
         {listing && (page > 1 || page * listing.limit < listing.total) && (
           <div className="mt-5 flex justify-center gap-3">

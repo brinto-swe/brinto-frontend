@@ -17,6 +17,8 @@ import { Brand, SocialLinks, Wave } from "@/components/shared/portfolio-ui"
 import { portfolioNavigation } from "@/data/navigation"
 import { profile } from "@/data/portfolio"
 import { banglaNavigation } from "@/data/blog/copy"
+import { DocumentLinks } from "@/components/shared/document-links"
+import type { PublicDocuments } from "@/data/documents-api"
 import type { Language } from "@/data/blog/schema"
 
 const footerIcons = {
@@ -24,6 +26,7 @@ const footerIcons = {
   About: HiOutlineUser,
   Education: HiOutlineAcademicCap,
   Experience: HiOutlineBriefcase,
+  "Scientific Articles": HiOutlineDocumentText,
   Skills: HiOutlineCodeBracket,
   Projects: HiOutlineFolder,
   Certifications: HiOutlineCheckBadge,
@@ -34,13 +37,17 @@ const footerIcons = {
 export function Footer({
   blogLanguage,
   showExperience = false,
+  showScientificArticles = false,
+  documents = null,
   savedProfile,
 }: {
   blogLanguage?: Language
   showExperience?: boolean
+  showScientificArticles?: boolean
+  documents?: PublicDocuments | null
   savedProfile?: PublicProfile | null
 }) {
-  const navigation = portfolioNavigation(showExperience)
+  const navigation = portfolioNavigation(showExperience, showScientificArticles)
   const bangla = blogLanguage === "bn"
   const home = blogLanguage ? "/" : ""
   const projectsIndex = navigation.findIndex(({ href }) => href === "#projects")
@@ -125,6 +132,7 @@ export function Footer({
                   (bangla ? "ইয়াংঝৌ, চীন" : profile.location)}
               </li>
             </ul>
+            <DocumentLinks documents={documents} compact />
             <SocialLinks language={blogLanguage} profile={savedProfile} />
           </div>
         </div>

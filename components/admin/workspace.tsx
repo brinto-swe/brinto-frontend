@@ -5,8 +5,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { type Section } from "./routes"
 import { Blogs, Editor } from "./blogs"
 import { CollectionManager } from "./collections"
+import { EducationAdmin } from "./education"
+import { CertificationsAdmin } from "./certifications"
 import { Projects } from "./projects"
 import { Documents } from "./settings"
+import { ScientificArticlesAdmin } from "./scientific-articles"
 import { ExperienceAdmin } from "./experience"
 import { Messages } from "./messages"
 import { ProfileSettingsForm } from "./profile-settings"
@@ -45,8 +48,16 @@ export function Workspace({
       return <Editor id={id} />
     case "blogs":
       return <Blogs status={status} />
+    case "education":
+      return <EducationAdmin find={find} create={create} />
+    case "certifications":
+      return <CertificationsAdmin find={find} status={status} create={create} />
     case "experience":
       return <ExperienceAdmin find={find} status={status} create={create} />
+    case "scientific-articles":
+      return (
+        <ScientificArticlesAdmin find={find} status={status} create={create} />
+      )
     case "projects":
       return <Projects find={find} create={create} />
     case "messages":

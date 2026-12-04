@@ -16,8 +16,7 @@ import {
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
-import { formatDate, type Collection, type RecordData } from "./data"
-import { EducationLogos } from "./education-logos"
+import { type Collection, type RecordData } from "./data"
 import { saveDemo, useAdmin } from "./store"
 import {
   Badge,
@@ -28,7 +27,6 @@ import {
   Heading,
   Modal,
   RowActions,
-  Thumbnail,
   safeUrl,
   type Field,
 } from "./ui"
@@ -53,37 +51,6 @@ const configs: Record<
     fields: Field[]
   }
 > = {
-  education: {
-    title: "Education",
-    singular: "education entry",
-    description: "Manage your academic history and research interests.",
-    empty: {},
-    fields: [
-      { key: "title", label: "Institution", required: true },
-      { key: "degree", label: "Degree", required: true },
-      { key: "department", label: "Department", wide: true },
-      { key: "start", label: "Start date", type: "month" },
-      { key: "end", label: "End date", type: "month" },
-      {
-        key: "current",
-        label: "Currently studying",
-        type: "switch",
-        wide: true,
-      },
-      {
-        key: "description",
-        label: "Description",
-        type: "textarea",
-        wide: true,
-      },
-      {
-        key: "research",
-        label: "Research interests",
-        type: "textarea",
-        wide: true,
-      },
-    ],
-  },
   skills: {
     title: "Skills",
     singular: "skill",
@@ -101,25 +68,6 @@ const configs: Record<
         required: true,
       },
       { key: "order", label: "Display order", type: "number", required: true },
-      { key: "visible", label: "Visible on site", type: "switch", wide: true },
-    ],
-  },
-  certifications: {
-    title: "Certifications",
-    singular: "certification",
-    description: "Manage credentials, verification links, and visibility.",
-    empty: { visible: "true" },
-    fields: [
-      { key: "title", label: "Certificate name", required: true },
-      { key: "issuer", label: "Issuing organization", required: true },
-      { key: "date", label: "Issue date", type: "date" },
-      { key: "credential", label: "Credential ID" },
-      {
-        key: "image",
-        label: "Certificate image URL",
-        placeholder: "https://…",
-      },
-      { key: "verification", label: "Verification URL", type: "url" },
       { key: "visible", label: "Visible on site", type: "switch", wide: true },
     ],
   },
@@ -165,11 +113,6 @@ export function CollectionManager({
       toast.error("Fill in all required fields.")
       return
     }
-    const imageField = fields.find((field) => field.key === "image")
-    if (imageField && values.image && !safeUrl(values.image)) {
-      toast.error("Enter a valid image URL.")
-      return
-    }
     if (
       fields.some(
         (field) =>
@@ -180,13 +123,6 @@ export function CollectionManager({
     ) {
       toast.error("Use an HTTP or HTTPS link.")
       return
-    }
-    if (collection === "education") {
-      if (values.current === "true") values.end = ""
-      if (values.start && values.end && values.end < values.start) {
-        toast.error("End date must be on or after the start date.")
-        return
-      }
     }
     const record = { ...editor, id: editor.id || crypto.randomUUID(), values }
     const successful = saveDemo(
@@ -235,23 +171,9 @@ export function CollectionManager({
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th scope="col">
-                    {collection === "education" ? "Institution" : "Name"}
-                  </th>
-                  <th scope="col">
-                    {collection === "education"
-                      ? "Degree"
-                      : collection === "skills"
-                        ? "Display order"
-                        : "Issuer"}
-                  </th>
-                  <th scope="col">
-                    {collection === "education"
-                      ? "Dates"
-                      : collection === "skills"
-                        ? "Icon"
-                        : "Issue date"}
-                  </th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Display order</th>
+                  <th scope="col">Icon</th>
                   <th scope="col">Status</th>
                   <th scope="col">Actions</th>
                 </tr>
@@ -265,9 +187,6 @@ export function CollectionManager({
                     <tr key={record.id}>
                       <th scope="row">
                         <span className="admin-name">
-                          {collection === "certifications" && (
-                            <Thumbnail src={v.image} />
-                          )}
                           {collection === "skills" && (
                             <span className="admin-metric-icon blue">
                               <SkillIcon size={17} />
@@ -276,40 +195,14 @@ export function CollectionManager({
                           <span>{v.title}</span>
                         </span>
                       </th>
+                      <td>{v.order}</td>
+                      <td>{v.icon}</td>
                       <td>
-                        {collection === "education"
-                          ? v.degree
-                          : collection === "skills"
-                            ? v.order
-                            : v.issuer}
-                      </td>
-                      <td>
-                        {collection === "education"
-                          ? [v.start, v.current === "true" ? "Present" : v.end]
-                              .filter(Boolean)
-                              .join(" – ") || "—"
-                          : collection === "skills"
-                            ? v.icon
-                            : formatDate(v.date)}
-                      </td>
-                      <td>
-                        {collection === "education" ? (
-                          <Badge
-                            tone={v.current === "true" ? "green" : "neutral"}
-                          >
-                            {v.current === "true"
-                              ? "Current"
-                              : v.end
-                                ? "Completed"
-                                : "—"}
-                          </Badge>
-                        ) : (
-                          <Badge
-                            tone={v.visible === "true" ? "green" : "neutral"}
-                          >
-                            {v.visible === "true" ? "Visible" : "Hidden"}
-                          </Badge>
-                        )}
+                        <Badge
+                          tone={v.visible === "true" ? "green" : "neutral"}
+                        >
+                          {v.visible === "true" ? "Visible" : "Hidden"}
+                        </Badge>
                       </td>
                       <td>
                         <RowActions
@@ -364,7 +257,6 @@ export function CollectionManager({
           </Button>
         </div>
       </Heading>
-      {collection === "education" && <EducationLogos />}
       <div className="admin-toolbar">
         <div className="admin-search-field">
           <Search size={16} />
@@ -405,14 +297,7 @@ export function CollectionManager({
         {editor && (
           <form onSubmit={save}>
             <Fields
-              fields={fields.filter(
-                (field) =>
-                  !(
-                    collection === "education" &&
-                    field.key === "end" &&
-                    editor.values.current === "true"
-                  )
-              )}
+              fields={fields}
               values={editor.values}
               onChange={(key, value) =>
                 setEditor({
@@ -452,9 +337,7 @@ export function CollectionManager({
                   <div key={key}>
                     <dt>{label}</dt>
                     <dd>
-                      {key === "image" && url ? (
-                        <Thumbnail src={url} />
-                      ) : type === "url" && url ? (
+                      {type === "url" && url ? (
                         <a href={url} target="_blank" rel="noreferrer">
                           {url}
                         </a>

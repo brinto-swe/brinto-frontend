@@ -24,9 +24,8 @@ type LegacySnapshot = Partial<
   Omit<AdminData, "activities" | "blogs" | "records">
 > & {
   records?: AdminData["records"] & {
-    education: (AdminData["records"]["education"][number] & {
-      universityLogo?: unknown
-    })[]
+    education?: unknown
+    certifications?: unknown
   }
   blogs?: LegacyBlog[]
   settings?: unknown
@@ -40,11 +39,16 @@ export function readSnapshot(stored: string): AdminData {
   if (!data || typeof data !== "object" || Array.isArray(data)) return seed
 
   delete data.settings
-  if (Array.isArray(data.records?.education)) {
-    for (const entry of data.records.education) delete entry.universityLogo
+  if (data.records) {
+    delete data.records.education
+    delete data.records.certifications
   }
   const activities = Array.isArray(data.activities)
-    ? data.activities.filter((activity) => activity.section !== "settings")
+    ? data.activities.filter(
+        (activity): activity is Activity =>
+          activity.section !== "settings" &&
+          activity.section !== "certifications"
+      )
     : seed.activities
   const blogs = Array.isArray(data.blogs)
     ? data.blogs.map(({ en, bn, tags, ...blog }): Blog => ({

@@ -10,11 +10,13 @@ import type { Language } from "@/data/blog/schema"
 export function Navbar({
   blogLanguage,
   showExperience = false,
+  showScientificArticles = false,
 }: {
   blogLanguage?: Language
   showExperience?: boolean
+  showScientificArticles?: boolean
 }) {
-  const navigation = portfolioNavigation(showExperience)
+  const navigation = portfolioNavigation(showExperience, showScientificArticles)
   const [active, setActive] = useState("#home")
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
@@ -22,7 +24,10 @@ export function Navbar({
 
   useEffect(() => {
     if (blogLanguage) return
-    const sections = portfolioNavigation(showExperience).flatMap(({ href }) => {
+    const sections = portfolioNavigation(
+      showExperience,
+      showScientificArticles
+    ).flatMap(({ href }) => {
       const section = href.startsWith("#")
         ? document.getElementById(href.slice(1))
         : null
@@ -44,7 +49,7 @@ export function Navbar({
       window.removeEventListener("scroll", updateActive)
       window.removeEventListener("resize", updateActive)
     }
-  }, [blogLanguage, showExperience])
+  }, [blogLanguage, showExperience, showScientificArticles])
 
   return (
     <header className="portfolio-header">

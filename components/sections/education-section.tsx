@@ -21,11 +21,6 @@ export function EducationSection({
           title="Academic"
           accent="Background"
           icon={HiOutlineAcademicCap}
-          description={
-            records?.length
-              ? "Engineering studies at Yangzhou University."
-              : undefined
-          }
         />
         {!records?.length && (
           <p className="text-center" role="status">
@@ -35,7 +30,7 @@ export function EducationSection({
           </p>
         )}
         {!!records?.length && (
-          <ol className="education-grid">
+          <ol className="education-timeline">
             {records.map(
               (
                 {
@@ -43,46 +38,74 @@ export function EducationSection({
                   degree,
                   institution,
                   current,
+                  department,
+                  start,
+                  end,
                   duration,
                   description,
+                  research,
                   logo,
                 },
                 index
               ) => (
                 <li
-                  className="portfolio-card education-card"
+                  className="education-timeline-entry"
                   key={id}
                   data-reveal
-                  data-stagger={index}
+                  data-stagger={index % 3}
                 >
-                  <div className="academic-card-header">
-                    <span className="icon-tile academic-logo">
-                      {logo ? (
-                        <Image src={logo.imageUrl} alt="" fill unoptimized />
-                      ) : (
-                        <HiOutlineBookOpen aria-hidden="true" />
-                      )}
-                    </span>
-                    <div>
-                      <p className="education-institution">{institution}</p>
-                      <h3>{degree}</h3>
-                    </div>
-                  </div>
-                  <div className="academic-meta">
-                    {current !== undefined && (
-                      <span
-                        className={
-                          current
-                            ? "status-pill status-pill--current"
-                            : "status-pill"
-                        }
-                      >
-                        {current ? "In progress" : "Completed"}
+                  <span
+                    className="education-timeline-node"
+                    aria-hidden="true"
+                  />
+                  <div className="portfolio-card education-card education-timeline-card">
+                    <div className="academic-card-header">
+                      <span className="icon-tile academic-logo">
+                        {logo ? (
+                          <Image src={logo.imageUrl} alt="" fill unoptimized />
+                        ) : (
+                          <HiOutlineBookOpen aria-hidden="true" />
+                        )}
                       </span>
+                      <div>
+                        <p className="education-institution">{institution}</p>
+                        <h3>{degree}</h3>
+                        {department && (
+                          <p className="education-department">{department}</p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="academic-meta">
+                      {current !== undefined && (
+                        <span
+                          className={
+                            current
+                              ? "status-pill status-pill--current"
+                              : "status-pill"
+                          }
+                        >
+                          {current ? "In progress" : "Completed"}
+                        </span>
+                      )}
+                      {(start || end || duration) && (
+                        <span>
+                          {[start, current && start ? "Present" : end]
+                            .filter(Boolean)
+                            .join(" – ") || duration}
+                        </span>
+                      )}
+                    </div>
+                    {description?.trim() && (
+                      <p className="education-description">{description}</p>
                     )}
-                    {duration && <span>{duration}</span>}
+                    {research?.trim() && (
+                      <p className="education-description">
+                        <strong>Research interests</strong>
+                        <br />
+                        {research}
+                      </p>
+                    )}
                   </div>
-                  {description && <p>{description}</p>}
                 </li>
               )
             )}

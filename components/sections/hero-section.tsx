@@ -2,20 +2,24 @@ import type { PublicProfile } from "@/data/profile-contact-api"
 import type { CSSProperties } from "react"
 import Image from "next/image"
 import {
-  HiOutlineArrowDownTray,
   HiOutlineChevronDown,
-  HiOutlineDocumentText,
   HiOutlinePause,
   HiOutlinePlay,
 } from "react-icons/hi2"
+import { DocumentLinks } from "@/components/shared/document-links"
+import type { PublicDocuments } from "@/data/documents-api"
 import { SocialLinks, Wave } from "@/components/shared/portfolio-ui"
 import { portraits, profile, researchAreas, statistics } from "@/data/portfolio"
 
 export function HeroSection({
   featuredProjects,
+  educationCount,
+  documents = null,
   savedProfile,
 }: {
   featuredProjects?: number
+  educationCount?: number
+  documents?: PublicDocuments | null
   savedProfile?: PublicProfile | null
 }) {
   return (
@@ -55,45 +59,7 @@ export function HeroSection({
               </>
             )}
           </p>
-          <div className="hero-actions">
-            {profile.resumeUrl ? (
-              <a
-                className="portfolio-button portfolio-button--primary"
-                href={profile.resumeUrl}
-                download
-              >
-                <HiOutlineArrowDownTray aria-hidden="true" /> Download Resume
-              </a>
-            ) : (
-              <button
-                className="portfolio-button portfolio-button--primary"
-                type="button"
-                disabled
-                title="Resume file pending"
-              >
-                <HiOutlineArrowDownTray aria-hidden="true" /> Download Resume
-              </button>
-            )}
-            {profile.cvUrl ? (
-              <a
-                className="portfolio-button portfolio-button--outline"
-                href={profile.cvUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <HiOutlineDocumentText aria-hidden="true" /> View CV
-              </a>
-            ) : (
-              <button
-                className="portfolio-button portfolio-button--outline"
-                type="button"
-                disabled
-                title="CV file pending"
-              >
-                <HiOutlineDocumentText aria-hidden="true" /> View CV
-              </button>
-            )}
-          </div>
+          <DocumentLinks documents={documents} />
           <SocialLinks profile={savedProfile} />
           <dl className="hero-stats">
             {[
@@ -101,6 +67,9 @@ export function HeroSection({
                 ? []
                 : [{ value: featuredProjects, label: "Featured projects" }]),
               ...statistics,
+              ...(educationCount === undefined
+                ? []
+                : [{ value: educationCount, label: "Education entries" }]),
             ].map(({ value, label }) => (
               <div key={label}>
                 <dt>{label}</dt>

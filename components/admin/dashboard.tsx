@@ -36,6 +36,10 @@ import { useAdmin } from "./store"
 import { adminPostsPath, readAdminPosts } from "./admin-blog-api"
 import { useAdminBlogQuery } from "./use-admin-blog-query"
 import { projectListPath, readProjectList } from "@/data/projects-api"
+import {
+  certificationListPath,
+  readCertificationList,
+} from "@/data/certifications-api"
 import { useProjectQuery } from "@/hooks/use-project-query"
 import { useInboxAndProfile } from "./inbox-profile-context"
 import { Heading } from "./ui"
@@ -81,6 +85,10 @@ export function Dashboard() {
     projectListPath("", "", "", 1, 1),
     readProjectList
   )
+  const certificates = useProjectQuery(
+    certificationListPath("", "", "", 1, 1),
+    readCertificationList
+  )
   const months = analytics.slice(-period)
   const visitors = months.reduce((sum, month) => sum + month.visitors, 0)
   const views = months.reduce((sum, month) => sum + month.views, 0)
@@ -125,8 +133,10 @@ export function Dashboard() {
     },
     {
       title: "Total certifications",
-      value: data.records.certifications.length,
-      detail: "Credentials on file",
+      value: certificates.data?.total,
+      detail: certificates.error
+        ? "Certificate count unavailable"
+        : "Credentials on file",
       icon: Award,
       color: "pink",
       href: "/admin/certifications",

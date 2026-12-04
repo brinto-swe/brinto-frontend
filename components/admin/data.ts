@@ -28,7 +28,7 @@ export type RecordData = {
   id: string
   values: Record<string, string>
 }
-export type Collection = "projects" | "education" | "skills" | "certifications"
+export type Collection = "projects" | "skills"
 export type Message = {
   id: string
   name: string
@@ -213,20 +213,6 @@ const records: AdminData["records"] = {
       },
     },
   ],
-  education: [
-    {
-      id: "yzu",
-      values: {
-        title: "Yangzhou University",
-        degree: "Master of Engineering",
-        department: "Engineering",
-        start: "",
-        current: "true",
-        description: "Graduate studies with a focus on applied AI.",
-        research: researchAreas.join(", "),
-      },
-    },
-  ],
   skills: [
     ["React", "Frontend Development", "Code"],
     ["Next.js", "Frontend Development", "Code"],
@@ -245,28 +231,6 @@ const records: AdminData["records"] = {
       visible: "true",
     },
   })),
-  certifications: [
-    {
-      id: "demo-cloud",
-      values: {
-        title: "Cloud Practitioner Essentials",
-        issuer: "Demo training provider",
-        date: "2025-03-01",
-        credential: "DEMO-CLOUD-001",
-        visible: "true",
-      },
-    },
-    {
-      id: "demo-docker",
-      values: {
-        title: "Docker Essentials",
-        issuer: "Demo training provider",
-        date: "2025-01-01",
-        credential: "DEMO-DOCKER-002",
-        visible: "true",
-      },
-    },
-  ],
 }
 
 function samplePdf(title: string): DocumentData {
@@ -391,12 +355,6 @@ export const seed: AdminData = {
       title: "Updated a featured project",
       detail: "BookNook · Nov 15",
       section: "projects",
-    },
-    {
-      id: "a4",
-      title: "Added a certificate",
-      detail: "Cloud Practitioner Essentials · Nov 13",
-      section: "certifications",
     },
   ],
   unreadActivities: true,

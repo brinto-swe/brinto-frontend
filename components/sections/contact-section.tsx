@@ -7,11 +7,15 @@ import {
 } from "react-icons/hi2"
 import { SectionHeading, SocialLinks } from "@/components/shared/portfolio-ui"
 import { ContactForm } from "@/components/sections/contact-form"
+import { DocumentLinks } from "@/components/shared/document-links"
+import type { PublicDocuments } from "@/data/documents-api"
 import { profile } from "@/data/portfolio"
 
 export function ContactSection({
+  documents = null,
   savedProfile,
 }: {
+  documents?: PublicDocuments | null
   savedProfile?: PublicProfile | null
 }) {
   return (
@@ -87,6 +91,7 @@ export function ContactSection({
                 </div>
               </div>
             </dl>
+            <DocumentLinks documents={documents} compact />
             <div className="contact-socials">
               <SocialLinks profile={savedProfile} heading="Find Me On" />
             </div>

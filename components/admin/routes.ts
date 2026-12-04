@@ -37,6 +37,12 @@ export const routes = [
     icon: BriefcaseBusiness,
     group: "Content",
   },
+  {
+    segment: "scientific-articles",
+    label: "Scientific Articles",
+    icon: FileText,
+    group: "Content",
+  },
   { segment: "skills", label: "Skills", icon: Layers3, group: "Content" },
   {
     segment: "certifications",

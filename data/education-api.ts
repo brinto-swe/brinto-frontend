@@ -5,15 +5,37 @@ type Education = {
   institution: string
   degree: string
   current?: boolean
+  department?: string
+  start?: string
+  end?: string
   duration?: string
   description?: string
+  research?: string
 }
 
 export type PublicEducation = Education & {
   logo: Pick<UploadedImage, "imageUrl" | "height" | "width"> | null
 }
 
-export type OwnerEducation = Education & { logo: UploadedImage | null }
+export type OwnerEducation = Education & {
+  logo: UploadedImage | null
+  status?: string
+  visibility?: string
+}
+
+export type EducationInput = Required<
+  Pick<
+    Education,
+    | "institution"
+    | "degree"
+    | "department"
+    | "start"
+    | "end"
+    | "current"
+    | "description"
+    | "research"
+  >
+> & { assetId?: string | null }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { ...init, cache: "no-store" })
@@ -21,7 +43,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     const body = await response.json().catch(() => null)
     throw new Error(body?.error || "Education is temporarily unavailable.")
   }
-  return response.json()
+  return response.status === 204 ? (undefined as T) : response.json()
 }
 
 export async function readPublicEducation(
@@ -46,14 +68,20 @@ export async function readOwnerEducation(signal?: AbortSignal) {
   return items
 }
 
-export async function saveEducationLogo(id: string, assetId: string | null) {
+export async function saveEducation(input: EducationInput, id?: string) {
   const { item } = await request<{ item: OwnerEducation }>(
-    `${ownerEndpoint}/${encodeURIComponent(id)}/logo`,
+    id ? `${ownerEndpoint}/${encodeURIComponent(id)}` : ownerEndpoint,
     {
-      method: "PATCH",
+      method: id ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ assetId }),
+      body: JSON.stringify(input),
     }
   )
   return item
+}
+
+export async function deleteEducation(id: string) {
+  await request<void>(`${ownerEndpoint}/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  })
 }

@@ -137,6 +137,7 @@ export const banglaNavigation = {
   About: "পরিচিতি",
   Education: "শিক্ষা",
   Experience: "অভিজ্ঞতা",
+  "Scientific Articles": "বৈজ্ঞানিক প্রবন্ধ",
   Skills: "দক্ষতা",
   Projects: "প্রকল্প",
   Certifications: "সনদ",
