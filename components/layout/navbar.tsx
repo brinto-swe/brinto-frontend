@@ -3,11 +3,18 @@
 import { useEffect, useRef, useState } from "react"
 import { HiOutlineBars3, HiOutlineUser, HiOutlineXMark } from "react-icons/hi2"
 import { Brand } from "@/components/shared/portfolio-ui"
-import { navigation } from "@/data/navigation"
+import { portfolioNavigation } from "@/data/navigation"
 import { banglaNavigation } from "@/data/blog/copy"
 import type { Language } from "@/data/blog/schema"
 
-export function Navbar({ blogLanguage }: { blogLanguage?: Language }) {
+export function Navbar({
+  blogLanguage,
+  showExperience = false,
+}: {
+  blogLanguage?: Language
+  showExperience?: boolean
+}) {
+  const navigation = portfolioNavigation(showExperience)
   const [active, setActive] = useState("#home")
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
@@ -15,7 +22,7 @@ export function Navbar({ blogLanguage }: { blogLanguage?: Language }) {
 
   useEffect(() => {
     if (blogLanguage) return
-    const sections = navigation.flatMap(({ href }) => {
+    const sections = portfolioNavigation(showExperience).flatMap(({ href }) => {
       const section = href.startsWith("#")
         ? document.getElementById(href.slice(1))
         : null
@@ -37,7 +44,7 @@ export function Navbar({ blogLanguage }: { blogLanguage?: Language }) {
       window.removeEventListener("scroll", updateActive)
       window.removeEventListener("resize", updateActive)
     }
-  }, [blogLanguage])
+  }, [blogLanguage, showExperience])
 
   return (
     <header className="portfolio-header">

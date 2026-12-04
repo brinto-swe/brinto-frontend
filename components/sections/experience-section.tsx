@@ -1,12 +1,14 @@
-import Image from "next/image"
 import { HiOutlineBriefcase } from "react-icons/hi2"
 import { SectionHeading } from "@/components/shared/portfolio-ui"
-import type { Experience } from "@/data/experience"
+import {
+  formatExperienceMonth,
+  type PublicExperience,
+} from "@/data/experience-api"
 
 export function ExperienceSection({
   records,
 }: {
-  records: readonly Experience[]
+  records: readonly PublicExperience[]
 }) {
   if (!records.length) return null
 
@@ -28,31 +30,28 @@ export function ExperienceSection({
           {records.map(
             (
               {
+                id,
                 company,
                 position,
                 employmentType,
                 location,
-                start,
-                end,
+                startDate,
+                endDate,
+                current,
                 description,
-                details,
-                logoUrl,
+                technologies,
               },
               index
             ) => (
               <li
-                key={`${company}-${position}-${start}`}
+                key={id}
                 className="portfolio-card education-card"
                 data-reveal
                 data-stagger={index % 3}
               >
                 <div className="academic-card-header">
                   <span className="icon-tile academic-logo">
-                    {logoUrl ? (
-                      <Image src={logoUrl} alt="" fill unoptimized />
-                    ) : (
-                      <HiOutlineBriefcase aria-hidden="true" />
-                    )}
+                    <HiOutlineBriefcase aria-hidden="true" />
                   </span>
                   <div>
                     <p className="education-institution">{company}</p>
@@ -60,14 +59,27 @@ export function ExperienceSection({
                   </div>
                 </div>
                 <p className="academic-meta">
-                  {[employmentType, location, `${start} – ${end}`]
+                  {[
+                    employmentType,
+                    location,
+                    [
+                      formatExperienceMonth(startDate),
+                      current
+                        ? "Present"
+                        : endDate && formatExperienceMonth(endDate),
+                    ]
+                      .filter(Boolean)
+                      .join(" – "),
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
-                <p>{description}</p>
-                {!!details?.length && (
+                <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+                  {description}
+                </p>
+                {technologies.length > 0 && (
                   <ul className="experience-details">
-                    {details.map((detail) => (
+                    {technologies.map((detail) => (
                       <li key={detail}>{detail}</li>
                     ))}
                   </ul>

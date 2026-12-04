@@ -11,7 +11,7 @@ import { CertificationsSection } from "@/components/sections/certifications-sect
 import { ContactSection } from "@/components/sections/contact-section"
 import { EducationSection } from "@/components/sections/education-section"
 import { ExperienceSection } from "@/components/sections/experience-section"
-import { experience } from "@/data/experience"
+import { readPublicExperience } from "@/data/experience-api"
 import { HeroSection } from "@/components/sections/hero-section"
 import { ProjectsSection } from "@/components/sections/projects-section"
 import { SkillsSection } from "@/components/sections/skills-section"
@@ -62,25 +62,28 @@ async function PublishedProjects({
 
 export default async function Page() {
   const projects = initialProjects()
+  const experienceRequest = readPublicExperience(backendOrigin())
   const profileRequest = readPublicProfile(backendOrigin())
   const education = await readPublicEducation(
     backendOrigin(),
     AbortSignal.timeout(2500)
   ).catch(() => null)
   const savedProfile = await profileRequest
+  const experience = await experienceRequest
+  const showExperience = !!experience?.length
   return (
     <div className="portfolio">
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <Navbar />
+      <Navbar showExperience={showExperience} />
       <main id="main-content" tabIndex={-1}>
         <Suspense fallback={<HeroSection savedProfile={savedProfile} />}>
           <ProjectsMetric data={projects} savedProfile={savedProfile} />
         </Suspense>
         <AboutSection savedProfile={savedProfile} />
         <EducationSection records={education} />
-        <ExperienceSection records={experience} />
+        {experience?.length ? <ExperienceSection records={experience} /> : null}
         <SkillsSection />
         <Suspense
           fallback={<ProjectsSection initialPage={null} initialLoading />}
@@ -90,7 +93,7 @@ export default async function Page() {
         <CertificationsSection />
         <ContactSection savedProfile={savedProfile} />
       </main>
-      <Footer savedProfile={savedProfile} />
+      <Footer savedProfile={savedProfile} showExperience={showExperience} />
       <PortfolioMotion />
     </div>
   )

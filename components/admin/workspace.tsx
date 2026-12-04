@@ -7,6 +7,7 @@ import { Blogs, Editor } from "./blogs"
 import { CollectionManager } from "./collections"
 import { Projects } from "./projects"
 import { Documents } from "./settings"
+import { ExperienceAdmin } from "./experience"
 import { Messages } from "./messages"
 import { ProfileSettingsForm } from "./profile-settings"
 
@@ -44,6 +45,8 @@ export function Workspace({
       return <Editor id={id} />
     case "blogs":
       return <Blogs status={status} />
+    case "experience":
+      return <ExperienceAdmin find={find} status={status} create={create} />
     case "projects":
       return <Projects find={find} create={create} />
     case "messages":

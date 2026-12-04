@@ -14,7 +14,7 @@ import {
   HiOutlineUser,
 } from "react-icons/hi2"
 import { Brand, SocialLinks, Wave } from "@/components/shared/portfolio-ui"
-import { navigation } from "@/data/navigation"
+import { portfolioNavigation } from "@/data/navigation"
 import { profile } from "@/data/portfolio"
 import { banglaNavigation } from "@/data/blog/copy"
 import type { Language } from "@/data/blog/schema"
@@ -33,11 +33,14 @@ const footerIcons = {
 
 export function Footer({
   blogLanguage,
+  showExperience = false,
   savedProfile,
 }: {
   blogLanguage?: Language
+  showExperience?: boolean
   savedProfile?: PublicProfile | null
 }) {
+  const navigation = portfolioNavigation(showExperience)
   const bangla = blogLanguage === "bn"
   const home = blogLanguage ? "/" : ""
   const projectsIndex = navigation.findIndex(({ href }) => href === "#projects")

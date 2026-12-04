@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  BriefcaseBusiness,
   BookOpen,
   FolderKanban,
   GraduationCap,
@@ -28,6 +29,12 @@ export const routes = [
     segment: "education",
     label: "Education",
     icon: GraduationCap,
+    group: "Content",
+  },
+  {
+    segment: "experience",
+    label: "Experience",
+    icon: BriefcaseBusiness,
     group: "Content",
   },
   { segment: "skills", label: "Skills", icon: Layers3, group: "Content" },
