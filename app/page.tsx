@@ -17,6 +17,8 @@ import { ProjectsSection } from "@/components/sections/projects-section"
 import { ScientificArticlesSection } from "@/components/sections/scientific-articles-section"
 import { readInitialScientificArticles } from "@/data/scientific-articles-api"
 import { SkillsSection } from "@/components/sections/skills-section"
+import { HomepageScroll } from "@/components/layout/homepage-scroll"
+import { homepageStatistics } from "@/data/homepage-statistics"
 import { PortfolioMotion } from "@/components/shared/portfolio-motion"
 import {
   publicCertificationListPath,
@@ -49,21 +51,26 @@ async function initialProjects() {
   }
 }
 
-async function ProjectsMetric({
+async function ResolvedHero({
   data,
-  educationCount,
+  scientific,
+  education,
   documents,
   savedProfile,
 }: {
   data: Promise<ProjectPage | null>
-  educationCount?: number
+  scientific: Parameters<typeof homepageStatistics>[0]["scientific"]
+  education: Parameters<typeof homepageStatistics>[0]["education"]
   documents: PublicDocuments | null
   savedProfile: PublicProfile | null
 }) {
   return (
     <HeroSection
-      featuredProjects={(await data)?.featuredTotal}
-      educationCount={educationCount}
+      metrics={homepageStatistics({
+        projects: await data,
+        scientific,
+        education,
+      })}
       documents={documents}
       savedProfile={savedProfile}
     />
@@ -112,7 +119,7 @@ export default async function Page() {
   const showScientificArticles = !!scientific?.items.length
   const showExperience = !!experience?.length
   return (
-    <div className="portfolio">
+    <HomepageScroll>
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
@@ -124,15 +131,16 @@ export default async function Page() {
         <Suspense
           fallback={
             <HeroSection
-              educationCount={education?.length}
+              metrics={homepageStatistics({ scientific, education })}
               documents={documents}
               savedProfile={savedProfile}
             />
           }
         >
-          <ProjectsMetric
+          <ResolvedHero
             data={projects}
-            educationCount={education?.length}
+            scientific={scientific}
+            education={education}
             documents={documents}
             savedProfile={savedProfile}
           />
@@ -163,6 +171,6 @@ export default async function Page() {
         showScientificArticles={showScientificArticles}
       />
       <PortfolioMotion />
-    </div>
+    </HomepageScroll>
   )
 }

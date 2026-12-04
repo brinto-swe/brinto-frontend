@@ -1,24 +1,19 @@
+import type { homepageStatistics } from "@/data/homepage-statistics"
 import type { PublicProfile } from "@/data/profile-contact-api"
 import type { CSSProperties } from "react"
 import Image from "next/image"
-import {
-  HiOutlineChevronDown,
-  HiOutlinePause,
-  HiOutlinePlay,
-} from "react-icons/hi2"
+import { HiOutlinePause, HiOutlinePlay } from "react-icons/hi2"
 import { DocumentLinks } from "@/components/shared/document-links"
 import type { PublicDocuments } from "@/data/documents-api"
 import { SocialLinks, Wave } from "@/components/shared/portfolio-ui"
-import { portraits, profile, researchAreas, statistics } from "@/data/portfolio"
+import { portraits, profile, researchAreas } from "@/data/portfolio"
 
 export function HeroSection({
-  featuredProjects,
-  educationCount,
+  metrics,
   documents = null,
   savedProfile,
 }: {
-  featuredProjects?: number
-  educationCount?: number
+  metrics: ReturnType<typeof homepageStatistics>
   documents?: PublicDocuments | null
   savedProfile?: PublicProfile | null
 }) {
@@ -62,18 +57,21 @@ export function HeroSection({
           <DocumentLinks documents={documents} />
           <SocialLinks profile={savedProfile} />
           <dl className="hero-stats">
-            {[
-              ...(featuredProjects === undefined
-                ? []
-                : [{ value: featuredProjects, label: "Featured projects" }]),
-              ...statistics,
-              ...(educationCount === undefined
-                ? []
-                : [{ value: educationCount, label: "Education entries" }]),
-            ].map(({ value, label }) => (
+            {metrics.map(({ count, label }) => (
               <div key={label}>
                 <dt>{label}</dt>
-                <dd>{value}</dd>
+                <dd>
+                  {typeof count === "number" ? (
+                    count
+                  ) : (
+                    <>
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">
+                        {count === null ? "Unavailable" : "Loading"}
+                      </span>
+                    </>
+                  )}
+                </dd>
               </div>
             ))}
           </dl>
@@ -136,11 +134,6 @@ export function HeroSection({
             </label>
           </div>
         )}
-        <a href="#about" className="hero-scroll">
-          <span className="scroll-mouse" aria-hidden="true" />
-          Scroll to explore
-          <HiOutlineChevronDown aria-hidden="true" />
-        </a>
       </div>
       <Wave className="hero-wave" />
     </section>

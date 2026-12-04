@@ -33,7 +33,7 @@
   outline: none;
 }
 html:has(.portfolio) {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 html:has(#projects) {
   scrollbar-gutter: stable;
@@ -456,25 +456,47 @@ a.portfolio-button--outline:hover {
   outline: 3px solid #0f6bee;
   outline-offset: 4px;
 }
-.hero-scroll {
-  position: absolute;
-  z-index: 4;
-  bottom: 1.15rem;
-  left: 42.5%;
-  transform: translateX(-50%);
+.floating-scroll {
+  position: fixed;
+  z-index: 8;
+  inset-inline-end: max(0.6rem, env(safe-area-inset-right));
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
   display: grid;
   justify-items: center;
-  gap: 0.2rem;
-  font-size: 0.81rem;
+  gap: 0.1rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.4rem;
+  border: 1px solid #c6dbf4;
+  border-radius: 0.8rem;
+  background: #f8fbfff5;
+  box-shadow: 0 4px 16px -8px #3374bc88;
+  font-size: 0.75rem;
   font-weight: 650;
   color: #203e65;
 }
-.hero-scroll:hover {
+.floating-scroll:hover {
   color: var(--blue-deep);
 }
-.hero-scroll svg {
+.floating-scroll[data-dock="left"] {
+  inset-inline-start: max(0.6rem, env(safe-area-inset-left));
+  inset-inline-end: auto;
+}
+.floating-scroll[data-dock="hidden"] {
+  visibility: hidden;
+}
+.floating-scroll svg {
   width: 0.95rem;
   height: 0.95rem;
+}
+.portfolio:has(.navigation-panel[data-open="true"]) .floating-scroll,
+.portfolio:has(:is(input, textarea, select):focus) .floating-scroll {
+  visibility: hidden;
+}
+@media (max-width: 680px) {
+  .floating-scroll-label {
+    display: none;
+  }
 }
 .scroll-mouse {
   position: relative;
@@ -1840,6 +1862,23 @@ a.portfolio-button--outline:hover {
   }
 }
 
+@media (901px <= width <= 1270px) {
+  .portfolio .portfolio-nav:has(a[href="#experience"]):has(a[href="#scientific-articles"]) {
+    gap: 0.35rem;
+    padding-inline: 0.6rem;
+  }
+  .portfolio-nav:has(a[href="#experience"]):has(a[href="#scientific-articles"]) .navigation-panel {
+    gap: 0.25rem;
+  }
+  .portfolio-nav:has(a[href="#experience"]):has(a[href="#scientific-articles"]) .navigation-links a {
+    padding-inline: 0.27rem;
+    font-size: 0.75rem;
+  }
+  .portfolio-nav:has(a[href="#experience"]):has(a[href="#scientific-articles"]) .login-link {
+    padding-inline: 0.55rem;
+  }
+}
+
 @media (max-width: 900px) {
   .portfolio-nav {
     min-height: 58px;
@@ -1907,9 +1946,6 @@ a.portfolio-button--outline:hover {
   }
   .portrait-control {
     right: 0;
-  }
-  .hero-scroll {
-    display: none;
   }
   .projects-grid,
   .certification-grid {

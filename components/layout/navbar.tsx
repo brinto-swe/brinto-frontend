@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { HiOutlineBars3, HiOutlineUser, HiOutlineXMark } from "react-icons/hi2"
+import { useHomepageActiveSection } from "./homepage-scroll"
 import { Brand } from "@/components/shared/portfolio-ui"
 import { portfolioNavigation } from "@/data/navigation"
 import { banglaNavigation } from "@/data/blog/copy"
@@ -17,39 +18,10 @@ export function Navbar({
   showScientificArticles?: boolean
 }) {
   const navigation = portfolioNavigation(showExperience, showScientificArticles)
-  const [active, setActive] = useState("#home")
+  const active = useHomepageActiveSection()
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const bangla = blogLanguage === "bn"
-
-  useEffect(() => {
-    if (blogLanguage) return
-    const sections = portfolioNavigation(
-      showExperience,
-      showScientificArticles
-    ).flatMap(({ href }) => {
-      const section = href.startsWith("#")
-        ? document.getElementById(href.slice(1))
-        : null
-      return section ? [section] : []
-    })
-
-    function updateActive() {
-      const activationLine = Math.min(window.innerHeight * 0.33, 230)
-      const section = sections.findLast(
-        (element) => element.getBoundingClientRect().top <= activationLine
-      )
-      setActive(section ? `#${section.id}` : "#home")
-    }
-
-    updateActive()
-    window.addEventListener("scroll", updateActive, { passive: true })
-    window.addEventListener("resize", updateActive)
-    return () => {
-      window.removeEventListener("scroll", updateActive)
-      window.removeEventListener("resize", updateActive)
-    }
-  }, [blogLanguage, showExperience, showScientificArticles])
 
   return (
     <header className="portfolio-header">
@@ -113,10 +85,7 @@ export function Navbar({
                         ? "location"
                         : undefined
                   }
-                  onClick={() => {
-                    if (href.startsWith("#")) setActive(href)
-                    setOpen(false)
-                  }}
+                  onClick={() => setOpen(false)}
                 >
                   {bangla ? banglaNavigation[label] : label}
                 </a>

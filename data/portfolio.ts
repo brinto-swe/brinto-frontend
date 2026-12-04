@@ -154,7 +154,3 @@ export const projects: Project[] = [
     },
   },
 ]
-
-export const statistics = [
-  { value: researchAreas.length, label: "Research areas" },
-]
