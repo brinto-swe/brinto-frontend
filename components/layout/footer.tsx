@@ -1,3 +1,4 @@
+import type { PublicProfile } from "@/data/profile-contact-api"
 import {
   HiOutlineAcademicCap,
   HiOutlineCheckBadge,
@@ -9,6 +10,7 @@ import {
   HiOutlineHeart,
   HiOutlineHome,
   HiOutlineMapPin,
+  HiOutlinePhone,
   HiOutlineUser,
 } from "react-icons/hi2"
 import { Brand, SocialLinks, Wave } from "@/components/shared/portfolio-ui"
@@ -29,7 +31,13 @@ const footerIcons = {
   Contact: HiOutlineEnvelope,
 }
 
-export function Footer({ blogLanguage }: { blogLanguage?: Language }) {
+export function Footer({
+  blogLanguage,
+  savedProfile,
+}: {
+  blogLanguage?: Language
+  savedProfile?: PublicProfile | null
+}) {
   const bangla = blogLanguage === "bn"
   const home = blogLanguage ? "/" : ""
   const projectsIndex = navigation.findIndex(({ href }) => href === "#projects")
@@ -49,9 +57,10 @@ export function Footer({ blogLanguage }: { blogLanguage?: Language }) {
               label={bangla ? "Brinto.dev হোম" : undefined}
             />
             <p>
-              {bangla
-                ? "ফুল-স্ট্যাক ডেভেলপার ও এআই গবেষক। আধুনিক ওয়েব অ্যাপ তৈরি করি এবং কৃত্রিম বুদ্ধিমত্তার ব্যবহারিক প্রয়োগ নিয়ে কাজ করি।"
-                : "Full-stack developer and AI researcher building modern, scalable web applications and exploring practical uses of artificial intelligence."}
+              {savedProfile?.bio ||
+                (bangla
+                  ? "ফুল-স্ট্যাক ডেভেলপার ও এআই গবেষক। আধুনিক ওয়েব অ্যাপ তৈরি করি এবং কৃত্রিম বুদ্ধিমত্তার ব্যবহারিক প্রয়োগ নিয়ে কাজ করি।"
+                  : "Full-stack developer and AI researcher building modern, scalable web applications and exploring practical uses of artificial intelligence.")}
             </p>
           </div>
           {(bangla ? ["দ্রুত লিংক", "আরও"] : ["Quick Links", "More"]).map(
@@ -86,20 +95,34 @@ export function Footer({ blogLanguage }: { blogLanguage?: Language }) {
             <ul>
               <li>
                 <HiOutlineEnvelope aria-hidden="true" />
-                {profile.email ? (
-                  <a href={`mailto:${profile.email}`}>{profile.email}</a>
+                {savedProfile?.email ? (
+                  <a
+                    className="[overflow-wrap:anywhere]"
+                    href={`mailto:${savedProfile?.email}`}
+                  >
+                    {savedProfile?.email}
+                  </a>
                 ) : (
                   <a href={`${home}#contact`}>
                     {bangla ? "যোগাযোগ ফর্ম" : "Contact form"}
                   </a>
                 )}
               </li>
+              {savedProfile?.phone && (
+                <li>
+                  <HiOutlinePhone aria-hidden="true" />
+                  <a href={`tel:${savedProfile.phone.replace(/[^+\d]/g, "")}`}>
+                    {savedProfile.phone}
+                  </a>
+                </li>
+              )}
               <li>
                 <HiOutlineMapPin aria-hidden="true" />
-                {bangla ? "ইয়াংঝৌ, চীন" : profile.location}
+                {savedProfile?.location ||
+                  (bangla ? "ইয়াংঝৌ, চীন" : profile.location)}
               </li>
             </ul>
-            <SocialLinks language={blogLanguage} />
+            <SocialLinks language={blogLanguage} profile={savedProfile} />
           </div>
         </div>
         <div className="footer-bottom">

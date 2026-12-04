@@ -1,3 +1,7 @@
+import {
+  readPublicProfile,
+  type PublicProfile,
+} from "@/data/profile-contact-api"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { Footer } from "@/components/layout/footer"
@@ -33,8 +37,19 @@ async function initialProjects() {
   }
 }
 
-async function ProjectsMetric({ data }: { data: Promise<ProjectPage | null> }) {
-  return <HeroSection featuredProjects={(await data)?.featuredTotal} />
+async function ProjectsMetric({
+  data,
+  savedProfile,
+}: {
+  data: Promise<ProjectPage | null>
+  savedProfile: PublicProfile | null
+}) {
+  return (
+    <HeroSection
+      featuredProjects={(await data)?.featuredTotal}
+      savedProfile={savedProfile}
+    />
+  )
 }
 
 async function PublishedProjects({
@@ -47,10 +62,12 @@ async function PublishedProjects({
 
 export default async function Page() {
   const projects = initialProjects()
+  const profileRequest = readPublicProfile(backendOrigin())
   const education = await readPublicEducation(
     backendOrigin(),
     AbortSignal.timeout(2500)
   ).catch(() => null)
+  const savedProfile = await profileRequest
   return (
     <div className="portfolio">
       <a className="skip-link" href="#main-content">
@@ -58,10 +75,10 @@ export default async function Page() {
       </a>
       <Navbar />
       <main id="main-content" tabIndex={-1}>
-        <Suspense fallback={<HeroSection />}>
-          <ProjectsMetric data={projects} />
+        <Suspense fallback={<HeroSection savedProfile={savedProfile} />}>
+          <ProjectsMetric data={projects} savedProfile={savedProfile} />
         </Suspense>
-        <AboutSection />
+        <AboutSection savedProfile={savedProfile} />
         <EducationSection records={education} />
         <ExperienceSection records={experience} />
         <SkillsSection />
@@ -71,9 +88,9 @@ export default async function Page() {
           <PublishedProjects data={projects} />
         </Suspense>
         <CertificationsSection />
-        <ContactSection />
+        <ContactSection savedProfile={savedProfile} />
       </main>
-      <Footer />
+      <Footer savedProfile={savedProfile} />
       <PortfolioMotion />
     </div>
   )

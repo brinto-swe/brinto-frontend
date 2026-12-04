@@ -36,19 +36,19 @@ import { adminPostsPath, readAdminPosts } from "./admin-blog-api"
 import { useAdminBlogQuery } from "./use-admin-blog-query"
 import { projectListPath, readProjectList } from "@/data/projects-api"
 import { useProjectQuery } from "@/hooks/use-project-query"
-import { Button, Confirm, Empty, Modal, safeUrl } from "./ui"
+import { messageListPath, readMessages } from "@/data/profile-contact-api"
+import {
+  InboxAndProfileContext,
+  useInboxAndProfileQueries,
+} from "./inbox-profile-context"
+import { Button, Confirm, Empty, Modal } from "./ui"
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
-  const {
-    profile,
-    documents,
-    messages,
-    records,
-    activities,
-    unreadActivities,
-  } = useAdmin()
+  const { documents, records, activities, unreadActivities } = useAdmin()
+  const portfolio = useInboxAndProfileQueries()
+  const profile = portfolio.profile.data
   const [collapsed, setCollapsed] = useState(false)
   const [drawer, setDrawer] = useState(false)
   const [dialog, setDialog] = useState<
@@ -101,7 +101,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         ? "New blog post"
         : "Edit blog post"
       : (current?.label ?? "Workspace")
-  const unread = messages.filter((message) => !message.read).length
+  const unread = portfolio.inbox.data?.unread ?? 0
+  const messageSearch = useProjectQuery(
+    dialog === "search" && query.trim()
+      ? messageListPath(query.slice(0, 100))
+      : null,
+    readMessages,
+    200
+  )
   const searchItems = [
     ...routes.map(({ segment, label }) => ({
       label,
@@ -119,7 +126,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             "Content",
         }))
       ),
-    ...messages.map((message) => ({
+    ...(messageSearch.data?.items ?? []).map((message) => ({
       label: message.subject,
       href: `/admin/messages?find=${encodeURIComponent(message.subject)}`,
       category: "Message",
@@ -153,8 +160,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   ].slice(0, 10)
   const avatar = (
     <Avatar className="admin-avatar">
-      <AvatarImage src={safeUrl(profile.photo)} alt="" />
-      <AvatarFallback>{(profile.nickname || "B").slice(0, 1)}</AvatarFallback>
+      <AvatarImage src={profile?.image?.imageUrl} alt="" />
+      <AvatarFallback>{(profile?.nickname || "B").slice(0, 1)}</AvatarFallback>
     </Avatar>
   )
   const sidebar = (close?: () => void) => (
@@ -207,7 +214,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="admin-user">
           {avatar}
           <span className="admin-nav-text">
-            <strong>{profile.nickname || "Brinto"}</strong>
+            <strong>{profile?.nickname || "Brinto"}</strong>
             <small>Demo workspace</small>
           </span>
           <Button
@@ -333,7 +340,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main id="admin-main" className="admin-content" tabIndex={-1}>
-          {children}
+          <InboxAndProfileContext.Provider value={portfolio}>
+            {children}
+          </InboxAndProfileContext.Provider>
         </main>
         <footer className="admin-footer">
           <span>Brinto.dev workspace</span>

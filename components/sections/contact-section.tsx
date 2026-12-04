@@ -1,13 +1,19 @@
+import type { PublicProfile } from "@/data/profile-contact-api"
 import {
   HiOutlineBriefcase,
   HiOutlineEnvelope,
   HiOutlineMapPin,
+  HiOutlinePhone,
 } from "react-icons/hi2"
 import { SectionHeading, SocialLinks } from "@/components/shared/portfolio-ui"
 import { ContactForm } from "@/components/sections/contact-form"
 import { profile } from "@/data/portfolio"
 
-export function ContactSection() {
+export function ContactSection({
+  savedProfile,
+}: {
+  savedProfile?: PublicProfile | null
+}) {
   return (
     <section
       id="contact"
@@ -30,28 +36,45 @@ export function ContactSection() {
             </h3>
             <p>I’m open to collaborating on web development and AI projects.</p>
             <dl>
-              <div>
-                <span className="icon-tile">
-                  <HiOutlineEnvelope aria-hidden="true" />
-                </span>
+              {savedProfile?.email && (
                 <div>
-                  <dt>Email</dt>
-                  <dd>
-                    {profile.email ? (
-                      <a href={`mailto:${profile.email}`}>{profile.email}</a>
-                    ) : (
-                      "Public email coming soon"
-                    )}
-                  </dd>
+                  <span className="icon-tile">
+                    <HiOutlineEnvelope aria-hidden="true" />
+                  </span>
+                  <div>
+                    <dt>Email</dt>
+                    <dd className="[overflow-wrap:anywhere]">
+                      <a href={`mailto:${savedProfile.email}`}>
+                        {savedProfile.email}
+                      </a>
+                    </dd>
+                  </div>
                 </div>
-              </div>
+              )}
+              {savedProfile?.phone && (
+                <div>
+                  <span className="icon-tile">
+                    <HiOutlinePhone aria-hidden="true" />
+                  </span>
+                  <div>
+                    <dt>Phone</dt>
+                    <dd>
+                      <a
+                        href={`tel:${savedProfile.phone.replace(/[^+\d]/g, "")}`}
+                      >
+                        {savedProfile.phone}
+                      </a>
+                    </dd>
+                  </div>
+                </div>
+              )}
               <div>
                 <span className="icon-tile">
                   <HiOutlineMapPin aria-hidden="true" />
                 </span>
                 <div>
                   <dt>Location</dt>
-                  <dd>{profile.location}</dd>
+                  <dd>{savedProfile?.location || profile.location}</dd>
                 </div>
               </div>
               <div>
@@ -65,8 +88,7 @@ export function ContactSection() {
               </div>
             </dl>
             <div className="contact-socials">
-              <h4>Find Me On</h4>
-              <SocialLinks />
+              <SocialLinks profile={savedProfile} heading="Find Me On" />
             </div>
           </div>
           <ContactForm />

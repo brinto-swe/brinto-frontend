@@ -6,7 +6,9 @@ import { type Section } from "./routes"
 import { Blogs, Editor } from "./blogs"
 import { CollectionManager } from "./collections"
 import { Projects } from "./projects"
-import { Documents, Messages, ProfileSettingsForm } from "./settings"
+import { Documents } from "./settings"
+import { Messages } from "./messages"
+import { ProfileSettingsForm } from "./profile-settings"
 
 const Dashboard = dynamic(
   () => import("./dashboard").then((module) => module.Dashboard),
@@ -45,7 +47,7 @@ export function Workspace({
     case "projects":
       return <Projects find={find} create={create} />
     case "messages":
-      return <Messages find={find} />
+      return <Messages key={find} find={find} />
     case "resume":
       return <Documents />
     case "profile":

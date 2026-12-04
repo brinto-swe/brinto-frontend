@@ -1,3 +1,4 @@
+import type { PublicProfile } from "@/data/profile-contact-api"
 import {
   HiOutlineArrowTrendingUp,
   HiOutlineCodeBracket,
@@ -15,7 +16,11 @@ const featureIcons = {
   growth: HiOutlineArrowTrendingUp,
 }
 
-export function AboutSection() {
+export function AboutSection({
+  savedProfile,
+}: {
+  savedProfile?: PublicProfile | null
+}) {
   return (
     <section
       id="about"
@@ -32,16 +37,23 @@ export function AboutSection() {
             icon={HiOutlineUser}
             align="left"
           />
-          <p>
-            I’m a full-stack web developer focused on building modern, scalable,
-            and user-friendly applications. I turn ideas into working software
-            with React, Next.js, Django, and Node.js.
-          </p>
-          <p>
-            I care about clean code and enjoy solving practical problems. My
-            research explores how AI can improve real-world applications,
-            especially in agriculture.
-          </p>
+          {savedProfile?.bio ? (
+            <p>{savedProfile.bio}</p>
+          ) : (
+            <>
+              <p>
+                I’m a full-stack web developer focused on building modern,
+                scalable, and user-friendly applications. I turn ideas into
+                working software with React, Next.js, Django, and Node.js.
+              </p>
+              <p>
+                I care about clean code and enjoy solving practical problems.
+                {!savedProfile?.research &&
+                  " My research explores how AI can improve real-world applications, especially in agriculture."}
+              </p>
+            </>
+          )}
+          {savedProfile?.research && <p>{savedProfile.research}</p>}
         </div>
         <div className="about-features">
           {aboutFeatures.map(({ icon, title, description }, index) => {

@@ -37,14 +37,6 @@ export const researchAreas = [
   "Agricultural Computer Vision",
 ]
 
-export const socialProfiles: { label: string; url?: string }[] = [
-  { label: "GitHub" },
-  { label: "LinkedIn" },
-  { label: "YouTube" },
-  { label: "Medium" },
-  { label: "X" },
-]
-
 export const aboutFeatures = [
   {
     icon: "code",

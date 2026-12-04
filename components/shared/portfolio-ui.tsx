@@ -7,7 +7,7 @@ import {
   FaYoutube,
 } from "react-icons/fa6"
 import { HiOutlineCodeBracket, HiOutlineGlobeAlt } from "react-icons/hi2"
-import { socialProfiles } from "@/data/portfolio"
+import { socialLabels, type PublicProfile } from "@/data/profile-contact-api"
 import type { Language } from "@/data/blog/schema"
 
 const socialIcons: Record<string, IconType> = {
@@ -79,36 +79,47 @@ export function SectionHeading({
   )
 }
 
-export function SocialLinks({ language = "en" }: { language?: Language }) {
+export function SocialLinks({
+  language = "en",
+  profile,
+  heading,
+}: {
+  language?: Language
+  profile?: PublicProfile | null
+  heading?: string
+}) {
+  const links = (
+    Object.keys(socialLabels) as (keyof typeof socialLabels)[]
+  ).flatMap((key) =>
+    profile?.[key] ? [{ label: socialLabels[key], url: profile[key] }] : []
+  )
+  if (!links.length) return null
   return (
-    <ul
-      className="social-links"
-      aria-label={
-        language === "bn" ? "সামাজিক যোগাযোগের প্রোফাইল" : "Social profiles"
-      }
-    >
-      {socialProfiles.map(({ label, url }) => {
-        const Icon = socialIcons[label] ?? HiOutlineGlobeAlt
-        const placeholder =
-          language === "bn"
-            ? `${label} প্রোফাইল শিগগিরই আসবে`
-            : `${label} profile coming soon`
-        return (
-          <li key={label}>
-            {url ? (
-              <a href={url} aria-label={label} target="_blank" rel="noreferrer">
+    <>
+      {heading && <h4>{heading}</h4>}
+      <ul
+        className="social-links"
+        aria-label={
+          language === "bn" ? "সামাজিক যোগাযোগের প্রোফাইল" : "Social profiles"
+        }
+      >
+        {links.map(({ label, url }) => {
+          const Icon = socialIcons[label] ?? HiOutlineGlobeAlt
+          return (
+            <li key={label}>
+              <a
+                href={url}
+                aria-label={label}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <Icon aria-hidden="true" />
               </a>
-            ) : (
-              <span aria-disabled="true" title={placeholder}>
-                <Icon aria-hidden="true" />
-                <span className="sr-only">{placeholder}</span>
-              </span>
-            )}
-          </li>
-        )
-      })}
-    </ul>
+            </li>
+          )
+        })}
+      </ul>
+    </>
   )
 }
 

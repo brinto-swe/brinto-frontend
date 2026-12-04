@@ -1,5 +1,7 @@
 "use client"
 
+import type { PublicProfile } from "@/data/profile-contact-api"
+
 import Image from "next/image"
 import { useRef, useState, useSyncExternalStore } from "react"
 import {
@@ -99,9 +101,11 @@ function closeArticle(slug: string) {
 export function BlogFeed({
   fontClass,
   initialPage,
+  savedProfile,
 }: {
   fontClass: string
   initialPage: BlogPage | null
+  savedProfile?: PublicProfile | null
 }) {
   const language = useSyncExternalStore<Language>(
     subscribeLanguage,
@@ -327,7 +331,7 @@ export function BlogFeed({
             )}
           </section>
         </main>
-        <Footer blogLanguage={language} />
+        <Footer blogLanguage={language} savedProfile={savedProfile} />
         <PortfolioMotion />
       </div>
       {readerSlug && (

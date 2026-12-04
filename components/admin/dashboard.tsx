@@ -37,6 +37,7 @@ import { adminPostsPath, readAdminPosts } from "./admin-blog-api"
 import { useAdminBlogQuery } from "./use-admin-blog-query"
 import { projectListPath, readProjectList } from "@/data/projects-api"
 import { useProjectQuery } from "@/hooks/use-project-query"
+import { useInboxAndProfile } from "./inbox-profile-context"
 import { Heading } from "./ui"
 
 const number = new Intl.NumberFormat("en")
@@ -74,6 +75,7 @@ const periods = [
 export function Dashboard() {
   const [period, setPeriod] = useState(6)
   const data = useAdmin()
+  const { inbox, profile } = useInboxAndProfile()
   const blogs = useAdminBlogQuery(adminPostsPath({ limit: 1 }), readAdminPosts)
   const projects = useProjectQuery(
     projectListPath("", "", "", 1, 1),
@@ -111,8 +113,12 @@ export function Dashboard() {
     },
     {
       title: "Total messages",
-      value: data.messages.length,
-      detail: `${data.messages.filter((message) => !message.read).length} unread`,
+      value: inbox.data?.total,
+      detail: inbox.data
+        ? `${inbox.data.unread} unread`
+        : inbox.error
+          ? "Message metrics unavailable"
+          : "Loading inbox…",
       icon: Mail,
       color: "amber",
       href: "/admin/messages",
@@ -157,7 +163,7 @@ export function Dashboard() {
           <div className="admin-hero-label">
             <LayoutGrid size={14} /> Demo workspace
           </div>
-          <h2>Welcome back, {data.profile.nickname || "Brinto"}.</h2>
+          <h2>Welcome back, {profile.data?.nickname || "Brinto"}.</h2>
           <p>Review your site activity and jump into your next update.</p>
           <Link href="/admin/blogs/new">
             <Plus size={16} /> Create blog post
@@ -186,9 +192,49 @@ export function Dashboard() {
           </Link>
         ))}
       </section>
+      <section
+        className="admin-card admin-chart-card"
+        aria-labelledby="recent-messages"
+      >
+        <div className="admin-card-heading">
+          <h2 id="recent-messages">Recent messages</h2>
+          <Link href="/admin/messages">View inbox</Link>
+        </div>
+        {inbox.loading && <p role="status">Loading recent messages…</p>}
+        {inbox.error && (
+          <p role="alert">
+            Recent messages are unavailable.{" "}
+            <button type="button" onClick={inbox.retry}>
+              Retry
+            </button>
+          </p>
+        )}
+        {inbox.data &&
+          (inbox.data.recent.length ? (
+            <ul className="admin-stack">
+              {inbox.data.recent.map((item) => (
+                <li key={item.id} className="[overflow-wrap:anywhere]">
+                  <Link
+                    href={`/admin/messages?find=${encodeURIComponent(item.subject)}`}
+                  >
+                    {item.subject}
+                  </Link>
+                  <small>
+                    {" "}
+                    · {item.name} ·{" "}
+                    {new Date(item.createdAt).toLocaleDateString()}
+                    {item.read ? "" : " · Unread"}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No recent inbox messages.</p>
+          ))}
+      </section>
       <div className="admin-section-heading" id="analytics">
         <div>
-          <h2>Analytics overview</h2>
+          <h2>Demo analytics</h2>
           <p>Sample traffic and publishing activity for the selected period.</p>
         </div>
       </div>
