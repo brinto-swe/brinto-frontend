@@ -296,7 +296,7 @@ a.portfolio-button--outline:hover {
   flex-wrap: wrap;
   gap: 0.65rem;
 }
-.social-links li > :is(a, span) {
+.social-links li > :is(a, span, button) {
   display: grid;
   width: 2.65rem;
   height: 2.65rem;
@@ -314,7 +314,7 @@ a.portfolio-button--outline:hover {
   width: 1.2rem;
   height: 1.2rem;
 }
-.social-links a:hover {
+.social-links :is(a, button):hover {
   color: var(--blue-deep);
   background: white;
   translate: 0 -2px;
@@ -1368,13 +1368,13 @@ a.project-action:hover {
   padding-top: 0.88rem;
   margin-top: 0.95rem;
 }
-.portfolio-footer .social-links li > :is(a, span) {
+.portfolio-footer .social-links li > :is(a, span, button) {
   background: #0d2546;
   border-color: #3f6187;
   width: 2.32rem;
   height: 2.32rem;
 }
-.portfolio-footer .social-links li > span svg {
+.portfolio-footer .social-links li > :is(span, button) svg {
   color: #d5e7ff;
 }
 .footer-bottom {

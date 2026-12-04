@@ -1,5 +1,6 @@
 import type { IconType } from "react-icons"
 import {
+  FaDiscord,
   FaGithub,
   FaLinkedinIn,
   FaMedium,
@@ -8,6 +9,7 @@ import {
 } from "react-icons/fa6"
 import { HiOutlineCodeBracket, HiOutlineGlobeAlt } from "react-icons/hi2"
 import { socialLabels, type PublicProfile } from "@/data/profile-contact-api"
+import { SocialContactDialog } from "./social-contact-dialog"
 import type { Language } from "@/data/blog/schema"
 
 const socialIcons: Record<string, IconType> = {
@@ -16,6 +18,7 @@ const socialIcons: Record<string, IconType> = {
   YouTube: FaYoutube,
   Medium: FaMedium,
   X: FaXTwitter,
+  Discord: FaDiscord,
 }
 
 export function Brand({
@@ -93,7 +96,13 @@ export function SocialLinks({
   ).flatMap((key) =>
     profile?.[key] ? [{ label: socialLabels[key], url: profile[key] }] : []
   )
-  if (!links.length) return null
+  if (
+    !links.length &&
+    !profile?.whatsappQr &&
+    !profile?.wechatQr &&
+    !profile?.qqNumber
+  )
+    return null
   return (
     <>
       {heading && <h4>{heading}</h4>}
@@ -118,6 +127,34 @@ export function SocialLinks({
             </li>
           )
         })}
+        {profile?.whatsappQr && (
+          <li>
+            <SocialContactDialog
+              platform="WhatsApp"
+              language={language}
+              qr={profile.whatsappQr}
+              number={profile.whatsappPhone}
+            />
+          </li>
+        )}
+        {profile?.wechatQr && (
+          <li>
+            <SocialContactDialog
+              platform="WeChat"
+              language={language}
+              qr={profile.wechatQr}
+            />
+          </li>
+        )}
+        {profile?.qqNumber && (
+          <li>
+            <SocialContactDialog
+              platform="QQ"
+              language={language}
+              number={profile.qqNumber}
+            />
+          </li>
+        )}
       </ul>
     </>
   )

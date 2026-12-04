@@ -61,3 +61,22 @@ test("Owner inbox builds scoped list and action requests and reports backend das
   assert.equal((await updateMessage(item.id, { archived: true })).archived, true)
   assert.equal(await deleteMessage(item.id), undefined)
 })
+
+test("QR changes send only selected asset references and support clearing one independently", async (t) => {
+  const changes = []
+  const assetId = "a".repeat(24)
+  const whatsappQr = { imageUrl: "https://i.ibb.co/fixture/wa.png", width: 320, height: 240, altText: "WhatsApp contact QR code" }
+  t.mock.method(globalThis, "fetch", async (path, options) => {
+    if (options.method === "PATCH") {
+      assert.equal(path, ownerProfilePath)
+      changes.push(JSON.parse(options.body))
+    }
+    return Response.json({ profile: { whatsappQr, whatsappPhone: "+1 555 010 1234", qqNumber: "000123456" } })
+  })
+  await saveProfile({ whatsappQr: { assetId }, whatsappPhone: "+1 555 010 1234" })
+  await saveProfile({ wechatQr: null })
+  assert.deepEqual(changes, [{ whatsappQr: { assetId }, whatsappPhone: "+1 555 010 1234" }, { wechatQr: null }])
+  const profile = await readPublicProfile("https://api.example.test")
+  assert.deepEqual(profile.whatsappQr, whatsappQr)
+  assert.equal(profile.qqNumber, "000123456")
+})

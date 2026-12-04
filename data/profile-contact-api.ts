@@ -7,6 +7,7 @@ export const socialLabels = {
   medium: "Medium",
   x: "X",
   website: "Website",
+  discord: "Discord",
 } as const
 export const profileTextKeys = [
   "name",
@@ -17,16 +18,24 @@ export const profileTextKeys = [
   "phone",
   "bio",
   "research",
+  "whatsappPhone",
+  "qqNumber",
   ...(Object.keys(socialLabels) as (keyof typeof socialLabels)[]),
 ] as const
 export type ProfileText = Record<(typeof profileTextKeys)[number], string>
+export type PublicQr = Pick<UploadedImage, "imageUrl" | "width" | "height"> & {
+  altText: string
+}
 export type PublicProfile = ProfileText & {
   image: Omit<UploadedImage, "assetId"> | null
+  whatsappQr: PublicQr | null
+  wechatQr: PublicQr | null
 }
-export type OwnerProfile = ProfileText & { image: UploadedImage | null }
-export type ProfilePatch = Partial<ProfileText> & {
-  image?: { assetId: string } | null
-}
+export type ProfileImageField = "image" | "whatsappQr" | "wechatQr"
+export type OwnerProfile = ProfileText &
+  Record<ProfileImageField, UploadedImage | null>
+export type ProfilePatch = Partial<ProfileText> &
+  Partial<Record<ProfileImageField, { assetId: string } | null>>
 export type MessageItem = {
   id: string
   name: string

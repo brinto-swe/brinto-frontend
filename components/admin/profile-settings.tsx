@@ -10,6 +10,7 @@ import {
   saveProfile,
   profileTextKeys,
   socialLabels,
+  type ProfileImageField,
   type ProfilePatch,
   type ProfileText,
 } from "@/data/profile-contact-api"
@@ -31,20 +32,34 @@ const personal: Field[] = [
 ]
 const socials: Field[] = Object.entries(socialLabels).map(([key, label]) => ({
   key,
-  label,
+  label: `${label} URL`,
   type: "url",
   placeholder: "https://…",
 }))
 
+const contacts: Field[] = [
+  { key: "whatsappPhone", label: "WhatsApp Phone Number" },
+  { key: "qqNumber", label: "QQ Number" },
+]
+const qrUploads = [
+  { field: "whatsappQr", purpose: "whatsapp-qr", label: "WhatsApp QR Image" },
+  { field: "wechatQr", purpose: "wechat-qr", label: "WeChat QR Image" },
+] as const
+
 export function ProfileSettingsForm() {
   const { profile } = useInboxAndProfile()
   const [draft, setDraft] = useState<Partial<ProfileText>>({})
-  const [image, setImage] = useState<UploadedImage | null>()
-  const [uploading, setUploading] = useState(false)
+  const [images, setImages] = useState<
+    Partial<Record<ProfileImageField, UploadedImage | null>>
+  >({})
+  const [uploads, setUploads] = useState<
+    Partial<Record<ProfileImageField, boolean>>
+  >({})
+  const uploading = Object.values(uploads).some(Boolean)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const pending = useRef(false)
-  const dirty = Object.keys(draft).length > 0 || image !== undefined
+  const dirty = Object.keys(draft).length > 0 || Object.keys(images).length > 0
   const values = Object.fromEntries(
     profileTextKeys.map((key) => [key, draft[key] ?? profile.data?.[key] ?? ""])
   )
@@ -57,11 +72,14 @@ export function ProfileSettingsForm() {
     setError("")
     try {
       const patch: ProfilePatch = { ...draft }
-      if (image !== undefined)
-        patch.image = image ? { assetId: image.assetId } : null
+      for (const field of ["image", "whatsappQr", "wechatQr"] as const) {
+        const image = images[field]
+        if (image !== undefined)
+          patch[field] = image ? { assetId: image.assetId } : null
+      }
       await saveProfile(patch)
       setDraft({})
-      setImage(undefined)
+      setImages({})
       profile.retry()
       toast.success("Public profile saved.")
     } catch (cause) {
@@ -69,10 +87,14 @@ export function ProfileSettingsForm() {
         cause instanceof PortfolioRequestError
           ? Object.keys(cause.fields ?? {})[0]
           : undefined
-      const field = [...personal, ...socials].find((item) => item.key === key)
+      const field = [...personal, ...socials, ...contacts].find(
+        (item) => item.key === key
+      )
+      const label =
+        field?.label ?? qrUploads.find((item) => item.field === key)?.label
       setError(
-        field
-          ? `Check ${field.label.toLowerCase()}.`
+        label
+          ? `Check ${label.toLowerCase()}.`
           : cause instanceof PortfolioRequestError
             ? cause.message
             : "Your profile could not be saved. Try again."
@@ -86,6 +108,15 @@ export function ProfileSettingsForm() {
   function change(key: string, value: string) {
     setError("")
     setDraft((previous) => ({ ...previous, [key]: value }))
+  }
+
+  function changeImage(field: ProfileImageField, value: UploadedImage | null) {
+    setError("")
+    setImages((previous) => ({ ...previous, [field]: value }))
+  }
+
+  function trackUpload(field: ProfileImageField, active: boolean) {
+    setUploads((previous) => ({ ...previous, [field]: active }))
   }
 
   return (
@@ -117,9 +148,11 @@ export function ProfileSettingsForm() {
               </p>
               <AdminImageUploader
                 purpose="profile"
-                value={image === undefined ? profile.data.image : image}
-                onChange={setImage}
-                onUploadingChange={setUploading}
+                value={
+                  images.image === undefined ? profile.data.image : images.image
+                }
+                onChange={(value) => changeImage("image", value)}
+                onUploadingChange={(active) => trackUpload("image", active)}
                 label="Profile picture"
               />
               <Fields fields={personal} values={values} onChange={change} />
@@ -131,6 +164,27 @@ export function ProfileSettingsForm() {
               <h2>Social links</h2>
               <p>Use HTTPS URLs. Leave unused profiles blank.</p>
               <Fields fields={socials} values={values} onChange={change} />
+              <h3>Contact information</h3>
+              <p>
+                WhatsApp and QQ numbers are public. Upload a QR image to show
+                its contact button. Use a clear image with the complete white
+                border.
+              </p>
+              <Fields fields={contacts} values={values} onChange={change} />
+              {qrUploads.map(({ field, purpose, label }) => (
+                <AdminImageUploader
+                  key={field}
+                  purpose={purpose}
+                  label={label}
+                  value={
+                    images[field] === undefined
+                      ? (profile.data?.[field] ?? null)
+                      : images[field]
+                  }
+                  onChange={(value) => changeImage(field, value)}
+                  onUploadingChange={(active) => trackUpload(field, active)}
+                />
+              ))}
             </fieldset>
             {error && <p role="alert">{error}</p>}
             <div className="admin-actions end">
@@ -140,7 +194,7 @@ export function ProfileSettingsForm() {
                 disabled={!dirty || saving || uploading}
                 onClick={() => {
                   setDraft({})
-                  setImage(undefined)
+                  setImages({})
                   setError("")
                 }}
               >
