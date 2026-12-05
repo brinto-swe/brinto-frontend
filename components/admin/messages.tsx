@@ -10,6 +10,12 @@ import {
   Search,
   Trash2,
 } from "lucide-react"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 import { useProjectQuery } from "@/hooks/use-project-query"
@@ -22,7 +28,7 @@ import {
   updateMessage,
   type MessageItem,
 } from "@/data/profile-contact-api"
-import { Badge, Button, Confirm, Empty, Heading, Modal, RowActions } from "./ui"
+import { Badge, Button, Confirm, Empty, Heading, RowActions } from "./ui"
 import { useInboxAndProfile } from "./inbox-profile-context"
 
 export function Messages({ find }: { find: string }) {
@@ -243,51 +249,106 @@ export function Messages({ find }: { find: string }) {
           </Button>
         </nav>
       )}
-      <Modal
+      <Dialog
         open={!!selected}
-        onClose={() => select(null)}
-        title={selected?.subject ?? "Message"}
-        description={
-          selected
-            ? `From ${selected.name} · ${new Date(selected.createdAt).toLocaleString()}`
-            : "Contact message"
-        }
+        onOpenChange={(open) => {
+          if (!open) select(null)
+        }}
       >
-        {detail.loading && <p role="status">Loading message…</p>}
-        {detail.error && (
-          <p role="alert">
-            {detail.error.message}{" "}
-            <Button variant="outline" onClick={detail.retry}>
-              Retry
+        <DialogContent className="admin-surface flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden bg-white p-0 shadow-xl motion-reduce:animate-none sm:max-w-3xl">
+          <header className="shrink-0 border-b border-slate-200 px-5 py-4 sm:px-7 sm:py-5">
+            <DialogTitle className="pr-9 text-lg font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-2xl">
+              {selected?.subject ?? "Message"}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              Contact form message
+            </DialogDescription>
+            {selected && (
+              <div className="mt-4 flex min-w-0 items-start gap-3">
+                <span
+                  aria-hidden="true"
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-50 font-semibold text-blue-700"
+                >
+                  {Array.from(selected.name.trim())[0]?.toLocaleUpperCase() || (
+                    <Mail size={17} />
+                  )}
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
+                    <p className="font-semibold">{selected.name}</p>
+                    <p className="text-sm text-slate-600">{selected.email}</p>
+                  </div>
+                  <time
+                    className="text-xs text-slate-600 sm:shrink-0 sm:pt-1"
+                    dateTime={selected.createdAt}
+                  >
+                    {new Date(selected.createdAt).toLocaleString(undefined, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
+                  </time>
+                </div>
+              </div>
+            )}
+          </header>
+          <div
+            className="min-h-0 overflow-y-auto overscroll-contain px-5 py-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-7 sm:py-6"
+            role="region"
+            aria-label="Message body"
+            tabIndex={0}
+          >
+            {detail.loading && (
+              <p className="text-slate-600" role="status">
+                Loading message…
+              </p>
+            )}
+            {detail.error && (
+              <div className="space-y-3" role="alert">
+                <p>{detail.error.message}</p>
+                <Button variant="outline" onClick={detail.retry}>
+                  Retry
+                </Button>
+              </div>
+            )}
+            {active && (
+              <p className="min-h-16 text-[0.9375rem] leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap">
+                {active.message}
+              </p>
+            )}
+          </div>
+          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3 sm:px-7">
+            {selected && (
+              <div className="flex flex-wrap gap-2">
+                {(active?.archived ?? selected.archived) && (
+                  <Badge tone="neutral">Archived</Badge>
+                )}
+                {(active?.read ?? selected.read) ? (
+                  <Badge tone="neutral">Read</Badge>
+                ) : (
+                  <Badge tone="blue">Unread</Badge>
+                )}
+              </div>
+            )}
+            <Button
+              className="ml-auto"
+              variant="outline"
+              disabled={busy || !active}
+              onClick={() => {
+                if (active) mark(active)
+              }}
+            >
+              {(active?.read ?? selected?.read) ? (
+                <Mail size={16} />
+              ) : (
+                <MailOpen size={16} />
+              )}
+              {(active?.read ?? selected?.read)
+                ? "Mark as unread"
+                : "Mark as read"}
             </Button>
-          </p>
-        )}
-        {active && (
-          <>
-            <dl className="admin-detail">
-              <div>
-                <dt>Email</dt>
-                <dd className="[overflow-wrap:anywhere]">{active.email}</dd>
-              </div>
-              <div>
-                <dt>Message</dt>
-                <dd className="[overflow-wrap:anywhere] whitespace-pre-wrap">
-                  {active.message}
-                </dd>
-              </div>
-            </dl>
-            <div className="admin-actions end">
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => mark(active)}
-              >
-                {active.read ? "Mark as unread" : "Mark as read"}
-              </Button>
-            </div>
-          </>
-        )}
-      </Modal>
+          </footer>
+        </DialogContent>
+      </Dialog>
       <Confirm
         open={!!remove}
         onClose={() => {

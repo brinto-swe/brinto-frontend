@@ -573,8 +573,7 @@ html:has(.blog-page) {
 
 [data-slot="dialog-overlay"]:has(~ .blog-reader[data-slot="dialog-content"]) {
   background: rgb(6 21 43 / 59%);
-  backdrop-filter: blur(3px);
-  animation-duration: 160ms;
+  animation-duration: 120ms;
 }
 
 .blog-reader[data-slot="dialog-content"] {
@@ -591,7 +590,7 @@ html:has(.blog-page) {
   border: 1px solid #a9c7ec;
   border-radius: 1.35rem;
   box-shadow: 0 28px 95px #071e4f50;
-  animation-duration: 160ms;
+  animation-duration: 120ms;
 }
 
 .blog-reader :focus-visible {
