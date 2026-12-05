@@ -31,6 +31,7 @@ import { Input } from "@/components/ui/input"
 import { Toaster } from "sonner"
 import { signOut } from "@/lib/auth-client"
 import { adminHref, routes } from "./routes"
+import { workspaceActivities } from "./data"
 import { saveDemo, useAdmin } from "./store"
 import { adminPostsPath, readAdminPosts } from "./admin-blog-api"
 import { useAdminBlogQuery } from "./use-admin-blog-query"
@@ -51,7 +52,13 @@ import { Button, Confirm, Empty, Modal } from "./ui"
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { records, activities, unreadActivities } = useAdmin()
+  const {
+    records,
+    activities: storedActivities,
+    unreadActivities: hasUnreadActivities,
+  } = useAdmin()
+  const activities = workspaceActivities(storedActivities)
+  const unreadActivities = activities.length > 0 && hasUnreadActivities
   const portfolio = useInboxAndProfileQueries()
   const profile = portfolio.profile.data
   const [collapsed, setCollapsed] = useState(false)
@@ -236,7 +243,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           {avatar}
           <span className="admin-nav-text">
             <strong>{profile?.nickname || "Brinto"}</strong>
-            <small>Demo workspace</small>
+            <small>Owner workspace</small>
           </span>
           <Button
             variant="ghost"
@@ -422,7 +429,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </Modal>
       <Modal
         title="Notifications"
-        description="Recent activity in this demo workspace."
+        description="Recent activity in your workspace."
         open={dialog === "notifications"}
         onClose={() => setDialog(null)}
       >

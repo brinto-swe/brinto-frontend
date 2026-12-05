@@ -891,18 +891,85 @@ a.portfolio-button--outline:hover {
   gap: 0.55rem;
   font-size: 0.9rem;
 }
+.experience-section {
+  padding-block: clamp(2.75rem, 6vw, 5rem);
+}
+.experience-section .section-heading {
+  margin-bottom: clamp(1.35rem, 3vw, 2.25rem);
+}
 .experience-timeline {
   display: grid;
-  gap: 1.25rem;
-  max-width: 54rem;
+  gap: 0.85rem;
+  max-width: 41rem;
   margin-inline: auto;
-  border-inline-start: 2px solid #a8d2ff;
-  padding-inline-start: clamp(0.65rem, 3vw, 2rem);
+  border-inline-start: 1px solid #b4d4f5;
+  padding-inline-start: 1rem;
+}
+.experience-card {
+  position: relative;
+  min-width: 0;
+  padding: clamp(0.9rem, 2vw, 1.35rem);
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+}
+.experience-card::before {
+  position: absolute;
+  inset-block-start: 1.35rem;
+  inset-inline-start: calc(-1rem - 6px);
+  width: 10px;
+  height: 10px;
+  border: 2px solid #f4f9ff;
+  border-radius: 50%;
+  background: var(--blue);
+  content: "";
+}
+.experience-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.experience-card .experience-icon {
+  width: 2.45rem;
+  height: 2.45rem;
+  flex: 0 0 2.45rem;
+  border-radius: 0.6rem;
+}
+.experience-card h3 {
+  font-size: clamp(1.02rem, 2vw, 1.3rem);
+  font-weight: 720;
+  line-height: 1.2;
+}
+.experience-company {
+  margin-top: 0.18rem;
+  color: var(--blue-deep);
+  font-size: 0.88rem;
+  font-weight: 620;
+}
+.experience-meta {
+  margin-top: 0.65rem;
+  color: var(--body);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.experience-description {
+  margin-top: 0.55rem;
+  color: var(--body);
+  font-size: 0.93rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
 }
 .experience-details {
-  list-style: disc;
-  padding-inline-start: 1.2rem;
-  color: var(--body);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.65rem;
+}
+.experience-details li {
+  padding: 0.16rem 0.48rem;
+  border-radius: 0.45rem;
+  background: #e9f3ff;
+  color: #24476b;
+  font-size: 0.76rem;
 }
 .status-pill {
   display: inline-flex;
@@ -1098,11 +1165,16 @@ a.portfolio-button--outline:hover {
 .project-filters button[aria-pressed="true"] svg {
   color: inherit;
 }
-.projects-grid,
-.certification-grid {
+.projects-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.05rem;
+}
+.certification-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
 }
 .projects-grid {
   animation: portfolio-enter 0.35s ease both;
@@ -1389,10 +1461,12 @@ a.portfolio-button--outline:hover {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-columns: clamp(3.75rem, 7vw, 5.25rem) minmax(0, 1fr);
+  align-items: center;
+  flex: 0 1 23rem;
   min-width: 0;
-  gap: 0.85rem;
-  padding: 0.8rem;
+  gap: 0.7rem;
+  padding: 0.7rem;
   transition: border-color 200ms, box-shadow 200ms;
 }
 .certification-card:hover,
@@ -1429,29 +1503,43 @@ a.portfolio-button--outline:hover {
   width: 2.35rem;
   height: 2.35rem;
 }
+.certification-card .certification-preview {
+  aspect-ratio: 4 / 3;
+  border-radius: 0.6rem;
+}
+.certification-card .certification-preview svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
 .certification-copy {
   min-width: 0;
-  padding: 0 0.25rem 0.25rem;
   overflow-wrap: anywhere;
 }
 .certification-copy h3 {
-  margin-top: 0.45rem;
-  font-size: clamp(1.05rem, 1.4vw, 1.24rem);
-  line-height: 1.28;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
 }
 .certification-copy > p {
-  margin-top: 0.32rem;
+  margin: 0.18rem 0 0;
   color: var(--body);
+  font-size: 0.83rem;
 }
-.certification-copy .certification-issue-date {
-  margin-top: 0.55rem;
-  font-size: 0.87rem;
+.certification-issue-date {
+  color: var(--body);
+  font-size: 0.75rem;
 }
 .certification-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+.certification-meta .status-pill {
+  min-height: 0;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.72rem;
 }
 .certification-featured {
   color: #0a4b97;
@@ -1947,8 +2035,7 @@ a.portfolio-button--outline:hover {
   .portrait-control {
     right: 0;
   }
-  .projects-grid,
-  .certification-grid {
+  .projects-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .footer-grid {
@@ -2040,16 +2127,9 @@ a.portfolio-button--outline:hover {
     padding-inline: 0.68rem;
     font-size: 0.84rem;
   }
-  .certification-card {
-    padding: 0.9rem;
-    gap: 0.62rem;
-  }
 }
 
 @media (max-width: 510px) {
-  .certification-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .footer-grid {
     gap: 1.55rem 1rem;
   }
@@ -2094,5 +2174,33 @@ a.portfolio-button--outline:hover {
   .portrait-control,
   .portrait-slide:not(:first-child) {
     display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .portfolio .section-heading {
+    text-align: center;
+    margin-inline: auto;
+  }
+  .portfolio .section-heading .heading-rule,
+  .portfolio .section-heading > p {
+    margin-inline: auto;
+  }
+  .portfolio .hero-copy,
+  .portfolio .about-copy,
+  .portfolio .skills-overview,
+  .portfolio .contact-details > :is(h3, p),
+  .portfolio .contact-socials {
+    text-align: center;
+  }
+  .portfolio .hero-copy :is(.hero-roles, .hero-actions, .social-links),
+  .portfolio .contact-socials .social-links,
+  .portfolio .project-filters {
+    justify-content: center;
+  }
+  .portfolio .hero-stats,
+  .portfolio .hero-summary,
+  .portfolio .skills-overview > p {
+    margin-inline: auto;
   }
 }

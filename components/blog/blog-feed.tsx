@@ -254,7 +254,6 @@ export function BlogFeed({
                     number.format(page.total)
                   )}
               </p>
-              <span>{copy.demo}</span>
             </div>
             {result.status === "loading" ? (
               <div className="portfolio-card blog-empty" role="status">

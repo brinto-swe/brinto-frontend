@@ -11,7 +11,7 @@ import "./article-prose.css"
 export const metadata: Metadata = {
   title: "Insights & Articles | Brinto.dev",
   description:
-    "Read Brinto.dev’s bilingual demo articles on AI, web development, and software engineering in English and Bangla.",
+    "Read Brinto.dev’s bilingual articles on AI, web development, and software engineering in English and Bangla.",
 }
 
 export const dynamic = "force-dynamic"

@@ -40,6 +40,15 @@ function CertificationCard({
       >
         <CertificatePreview image={certificate.image} />
         <div className="certification-copy">
+          <h3>
+            <DialogTrigger
+              className="project-card-trigger"
+              aria-label={`View certificate details for ${certificate.title}`}
+            >
+              {certificate.title} <HiOutlineArrowRight aria-hidden="true" />
+            </DialogTrigger>
+          </h3>
+          <p>{certificate.issuer}</p>
           <div className="certification-meta">
             {certificate.category && (
               <span className="status-pill">
@@ -51,21 +60,12 @@ function CertificationCard({
                 Featured
               </span>
             )}
+            {certificate.issueDate && (
+              <span className="certification-issue-date">
+                <CertificateDate date={certificate.issueDate} />
+              </span>
+            )}
           </div>
-          <h3>
-            <DialogTrigger
-              className="project-card-trigger"
-              aria-label={`View certificate details for ${certificate.title}`}
-            >
-              {certificate.title} <HiOutlineArrowRight aria-hidden="true" />
-            </DialogTrigger>
-          </h3>
-          <p>{certificate.issuer}</p>
-          {certificate.issueDate && (
-            <p className="certification-issue-date">
-              <CertificateDate date={certificate.issueDate} />
-            </p>
-          )}
         </div>
       </article>
       <CertificationDialog certificate={certificate} open={open} />

@@ -137,7 +137,7 @@ export function CollectionManager({
             : [record, ...data.records[collection]],
         },
       }),
-      editor.id ? "Changes saved in this browser" : "Item added to the demo",
+      editor.id ? "Changes saved in this browser" : "Item added to this browser",
       {
         title: editor.id
           ? `Updated a ${config.singular}`
@@ -290,7 +290,7 @@ export function CollectionManager({
       <Modal
         wide
         title={`${editor?.id ? "Edit" : "Add"} ${config.singular}`}
-        description="Changes are saved to this browser’s demo workspace."
+        description="Changes are saved to this browser."
         open={!!editor}
         onClose={() => setEditor(null)}
       >
@@ -322,7 +322,7 @@ export function CollectionManager({
       <Modal
         wide
         title={preview?.values.title ?? "Preview"}
-        description={`Preview this ${config.singular} as recorded in the demo.`}
+        description={`Preview this ${config.singular} as saved in this browser.`}
         open={!!preview}
         onClose={() => setPreview(null)}
       >
@@ -359,7 +359,7 @@ export function CollectionManager({
       </Modal>
       <Confirm
         title={`Delete ${config.singular}?`}
-        description={`“${remove?.values.title ?? ""}” will be removed from this browser’s demo.`}
+        description={`“${remove?.values.title ?? ""}” will be removed from this browser.`}
         open={!!remove}
         onClose={() => setRemove(null)}
         onConfirm={() => {
@@ -509,7 +509,7 @@ function Categories({ close }: { close: () => void }) {
         open={!!remove}
         onClose={() => setRemove("")}
         title="Delete skill category?"
-        description={`“${remove}” will be removed from this browser’s demo.`}
+        description={`“${remove}” will be removed from this browser.`}
         onConfirm={() => {
           if (
             saveDemo(

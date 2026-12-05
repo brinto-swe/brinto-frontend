@@ -360,17 +360,15 @@ export const seed: AdminData = {
   unreadActivities: true,
 }
 
-export const analytics = [
-  { label: "Jun", visitors: 420, views: 180, articles: 2, updates: 3 },
-  { label: "Jul", visitors: 580, views: 290, articles: 3, updates: 2 },
-  { label: "Aug", visitors: 530, views: 240, articles: 2, updates: 4 },
-  { label: "Sep", visitors: 790, views: 370, articles: 4, updates: 3 },
-  { label: "Oct", visitors: 730, views: 460, articles: 3, updates: 5 },
-  { label: "Nov", visitors: 1040, views: 570, articles: 5, updates: 4 },
-]
-export const traffic = [
-  { name: "Organic search", value: 46, fill: "#2859ec" },
-  { name: "Direct", value: 28, fill: "#6f92ff" },
-  { name: "Social", value: 17, fill: "#36b8d5" },
-  { name: "Referral", value: 9, fill: "#c2d0ff" },
-]
+export function workspaceActivities(activities: Activity[]) {
+  return activities.filter(
+    (activity) =>
+      !seed.activities.some(
+        (example) =>
+          example.id === activity.id &&
+          example.title === activity.title &&
+          example.detail === activity.detail &&
+          example.section === activity.section
+      )
+  )
+}

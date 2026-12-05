@@ -45,20 +45,20 @@ export function ExperienceSection({
             ) => (
               <li
                 key={id}
-                className="portfolio-card education-card"
+                className="portfolio-card experience-card"
                 data-reveal
                 data-stagger={index % 3}
               >
-                <div className="academic-card-header">
-                  <span className="icon-tile academic-logo">
+                <div className="experience-card-header">
+                  <span className="icon-tile experience-icon">
                     <HiOutlineBriefcase aria-hidden="true" />
                   </span>
                   <div>
-                    <p className="education-institution">{company}</p>
                     <h3>{position}</h3>
+                    <p className="experience-company">{company}</p>
                   </div>
                 </div>
-                <p className="academic-meta">
+                <p className="experience-meta">
                   {[
                     employmentType,
                     location,
@@ -74,7 +74,7 @@ export function ExperienceSection({
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
-                <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+                <p className="experience-description">
                   {description}
                 </p>
                 {technologies.length > 0 && (

@@ -27,7 +27,6 @@ export function ArticleLabels({ post, language }: ArticleMetaProps) {
       <span className="blog-category">
         {categories[post.categories[0]][language]}
       </span>
-      <span className="blog-demo-label">{feedCopy[language].demoArticle}</span>
     </div>
   )
 }

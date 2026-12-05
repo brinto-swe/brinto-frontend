@@ -61,7 +61,27 @@ function isUploadedImage(value: unknown): value is UploadedImage {
   )
 }
 
-function uploadError(status: number) {
+function uploadError(status: number, response?: unknown) {
+  const code =
+    response && typeof response === "object" && "code" in response
+      ? response.code
+      : undefined
+  switch (code) {
+    case "PROCESSED_IMAGE_TOO_LARGE":
+      return "This image is still too large after processing. Export it at a lower resolution and try again."
+    case "UPLOAD_UNAVAILABLE":
+      return "Image uploads are disabled on the server. Check the image host configuration."
+    case "IMAGE_PROVIDER_AUTH":
+      return "The image host rejected the server credentials."
+    case "IMAGE_PROVIDER_REJECTED":
+      return "The image host rejected the upload. The image was not saved to this form."
+    case "IMAGE_PROVIDER_FAILED":
+      return "The server could not complete the upload with the image host."
+    case "IMAGE_PROVIDER_TIMEOUT":
+      return "The image host did not respond in time. Try again later."
+    case "UPLOAD_TIMEOUT":
+      return "The image did not reach the server in time. Check your connection and try again."
+  }
   switch (status) {
     case 401:
       return "Sign in again to upload an image."
@@ -144,11 +164,11 @@ export function AdminImageUploader({
     form.set("image", file)
     form.set("purpose", purpose)
 
-    function fail(status: number) {
+    function fail(status: number, response?: unknown) {
       if (activeUpload.current !== request) return
       activeUpload.current = null
       endUpload()
-      setState({ status: "error", message: uploadError(status) })
+      setState({ status: "error", message: uploadError(status, response) })
     }
 
     request.open("POST", "/api/admin/media/images")
@@ -169,7 +189,7 @@ export function AdminImageUploader({
       if (activeUpload.current !== request) return
       const result: unknown = request.response
       if (request.status !== 201 || !isUploadedImage(result)) {
-        fail(request.status)
+        fail(request.status, result)
         return
       }
       activeUpload.current = null
